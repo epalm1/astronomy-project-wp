@@ -28,3 +28,8 @@ function create_block_eas_extensions_block_init() {
 	wp_register_block_types_from_metadata_collection( __DIR__ . '/build', __DIR__ . '/build/blocks-manifest.php' );
 }
 add_action( 'init', 'create_block_eas_extensions_block_init' );
+
+
+
+// Load the apsides REST API.
+require_once __DIR__ . '/apsides-api.php';
