@@ -21,6 +21,7 @@
 		"astronomy-engine": "^2.1.19"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.65.1",
 		"@wordpress/scripts": "^35.0.0"
 	}
 }
