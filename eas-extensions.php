@@ -31,5 +31,6 @@ add_action( 'init', 'create_block_eas_extensions_block_init' );
 
 
 
-// Load the apsides REST API.
+// Load the REST APIs.
 require_once __DIR__ . '/apsides-api.php';
+require_once __DIR__ . '/moon-phases-api.php';
