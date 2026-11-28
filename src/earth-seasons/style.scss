@@ -1,0 +1,222 @@
+
+.earth-seasons-widget {
+	--textcolor: #888;
+	--hovercolor: #00ccff88;
+	--bgcolor: #00ccff22;
+
+	font-family: 'Roboto', sans-serif;
+	color: var(--textcolor);
+	max-width: 700px;
+	min-width: 250px;
+	margin: 0 auto;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+		border-collapse: collapse;
+		color: inherit;
+	}
+
+	.earth-seasons-controls {
+		width: 100%;
+		display: flex;
+		align-items: stretch;
+	}
+
+	.earth-seasons-nav {
+		background-color: var(--bgcolor);
+		border: none;
+		padding: 10px;
+		font-size: medium;
+		font-weight: bold;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		&:first-child {
+			flex-grow: 1;
+			border-top-left-radius: 20px;
+		}
+
+		&:last-child {
+			flex-grow: 1;
+			border-top-right-radius: 20px;
+		}
+
+		&:hover {
+			background-color: var(--hovercolor);
+			user-select: none;
+		}
+
+		&:active {
+			filter: brightness(2);
+		}
+
+		&:disabled {
+			opacity: 0.4;
+			cursor: default;
+		}
+
+		svg {
+			display: block;
+			margin: auto;
+		}
+	}
+
+	.earth-seasons-center {
+		padding: 10px;
+		text-align: center;
+		background-color: var(--bgcolor);
+		white-space: nowrap;
+	}
+
+	.earth-seasons-year-label,
+	.earth-seasons-tz-label {
+		display: block;
+		font-size: smaller;
+		font-weight: normal;
+	}
+
+	.earth-seasons-year-inputs {
+		display: inline-block;
+		white-space: nowrap;
+
+		b {
+			font-weight: bold;
+		}
+	}
+
+	.earth-seasons-year-label input,
+	.earth-seasons-tz-label select {
+		background-color: transparent;
+		border: none;
+		vertical-align: baseline;
+		font-size: medium;
+		font-weight: bold;
+		text-align: center;
+
+		&:hover {
+			background-color: var(--hovercolor);
+			text-decoration: underline;
+			cursor: pointer;
+		}
+
+		&:active {
+			filter: brightness(2);
+		}
+	}
+
+	.earth-seasons-year-label input {
+		width: 55px;
+	}
+
+	.earth-seasons-tz-label select {
+		width: 80px;
+		margin-top: 2px;
+	}
+
+	.earth-seasons-table-wrapper {
+		border: 10px solid var(--bgcolor);
+		border-top: 5px solid var(--bgcolor);
+		border-radius: 0 0 20px 20px;
+		overflow-x: auto;
+	}
+
+	.earth-seasons-table {
+		width: 100%;
+		height: 100%;
+		cursor: text;
+		border-collapse: collapse;
+		border: none;
+		margin: 0;
+
+		thead tr {
+			background-color: transparent;
+		}
+
+		th,
+		td {
+			padding: 2px 7px;
+			border: none;
+			font-family: inherit;
+			color: inherit;
+			line-height: normal;
+		}
+
+		th {
+			font-size: smaller;
+			font-weight: normal;
+		}
+
+		tbody tr:nth-child(odd) {
+			background-color: #00ccff11;
+		}
+
+		tbody tr.currentyear {
+			background-color: #ffff0022;
+		}
+	}
+
+	.earth-seasons-heading {
+		font-size: medium;
+		font-weight: normal;
+	}
+
+	.earth-seasons-year {
+		font-size: medium;
+		font-weight: normal;
+		text-align: center;
+		white-space: nowrap;
+	}
+
+	.earth-seasons-cell {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.earth-season-event {
+		display: block;
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.earth-season-date {
+		display: inline-block;
+		text-align: right;
+		margin-right: 5px;
+		font-size: smaller;
+	}
+
+	.earth-season-time {
+		display: inline-block;
+		text-align: right;
+		width: 35px;
+		font-size: x-small;
+	}
+
+	@media (max-width: 550px) {
+		.earth-seasons-heading {
+			font-size: x-small;
+		}
+
+		.earth-seasons-year {
+			font-size: x-small;
+		}
+
+		.earth-season-date {
+			display: inline-block;
+			text-align: right;
+			margin-right: 3px;
+			font-size: xx-small;
+		}
+
+		.earth-season-time {
+			display: inline-block;
+			text-align: right;
+			width: 25px;
+			font-size: xx-small;
+		}
+	}
+}
