@@ -20,6 +20,11 @@
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/#view-script
  */
 
-/* eslint-disable no-console */
-console.log( 'Hello World! (from create-block-eas-extensions block)' );
-/* eslint-enable no-console */
+import { createRoot } from '@wordpress/element';
+import ApsiididTable from './apsiididTabel';
+
+document.addEventListener('DOMContentLoaded', () => {
+	document.querySelectorAll('.eas-apsiidid-mount').forEach((container) => {
+		createRoot(container).render(<ApsiididTable />);
+	});
+});

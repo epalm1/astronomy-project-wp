@@ -18,6 +18,7 @@ import { useBlockProps } from '@wordpress/block-editor';
  * @see https://www.npmjs.com/package/@wordpress/scripts#using-css
  */
 import './editor.scss';
+import ApsiididTable from './apsiididTabel';
 
 /**
  * The edit function describes the structure of your block in the context of the
@@ -29,11 +30,8 @@ import './editor.scss';
  */
 export default function Edit() {
 	return (
-		<p { ...useBlockProps() }>
-			{ __(
-				'Eas Extensions – hello from the editor!',
-				'eas-extensions'
-			) }
-		</p>
+		<div { ...useBlockProps() }>
+			<ApsiididTable />
+		</div>
 	);
 }
