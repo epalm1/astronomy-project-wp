@@ -290,7 +290,7 @@ export default function MoonPhases() {
 									className="moon-phases-icon-heading"
 								>
 									<span className="moon-phases-icon">
-										{['●', '◐', '○', '◑'][phase.id]}
+										{['○', '◑', '●', '◐'][phase.id]}
 									</span>
 								</th>
 							))}
