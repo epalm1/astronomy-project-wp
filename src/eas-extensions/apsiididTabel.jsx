@@ -1,10 +1,12 @@
 import { useState } from '@wordpress/element';
+import * as Astronomy from 'astronomy-engine';
+import { timeformat, bodies_params } from './common';
 
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2199;
 
 const PLANETS = [
-  { name: 'Mars', body: 'Mars' },
+  { name: 'Marss', body: 'Mars' },
   { name: 'Merkuur', body: 'Mercury' },
   { name: 'Veenus', body: 'Venus' },
   { name: 'Maa', body: 'Earth' },
