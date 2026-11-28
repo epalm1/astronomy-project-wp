@@ -23,8 +23,23 @@
 import { createRoot } from '@wordpress/element';
 import ApsiididTable from './apsiididTabel';
 
-document.addEventListener('DOMContentLoaded', () => {
-	document.querySelectorAll('.eas-apsiidid-mount').forEach((container) => {
-		createRoot(container).render(<ApsiididTable />);
-	});
-});
+//document.addEventListener('DOMContentLoaded', () => {
+//	document.querySelectorAll('.eas-apsiidid-mount').forEach((container) => {
+//		createRoot(container).render(<ApsiididTable />);
+//	});
+//});
+function mountApsiidid() {
+	document.querySelectorAll( '.eas-apsiidid-mount' ).forEach( ( container ) => {
+		if ( container.dataset.mounted === '1' ) {
+			return;
+		}
+		container.dataset.mounted = '1';
+		createRoot( container ).render( <ApsiididTable /> );
+	} );
+}
+
+if ( document.readyState === 'loading' ) {
+	document.addEventListener( 'DOMContentLoaded', mountApsiidid );
+} else {
+	mountApsiidid();
+}
