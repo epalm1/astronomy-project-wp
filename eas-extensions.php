@@ -35,3 +35,4 @@ add_action( 'init', 'create_block_eas_extensions_block_init' );
 require_once __DIR__ . '/apsides-api.php';
 require_once __DIR__ . '/moon-phases-api.php';
 require_once __DIR__ . '/earth-seasons-api.php';
+require_once __DIR__ . '/quadratures-api.php';

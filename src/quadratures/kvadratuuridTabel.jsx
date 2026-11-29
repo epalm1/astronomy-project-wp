@@ -3,6 +3,18 @@ import { useState, useEffect } from '@wordpress/element';
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2199;
 
+const PLANET_NAMES_ET = {
+  Mercury: 'Merkuur',
+  Venus: 'Veenus',
+  Earth: 'Maa',
+  Mars: 'Marss',
+  Jupiter: 'Jupiter',
+  Saturn: 'Saturn',
+  Uranus: 'Uraan',
+  Neptune: 'Neptuun',
+  Pluto: 'Pluuto',
+};
+
 function clamp(value, min, max) {
   const num = Number(value);
 
@@ -59,7 +71,10 @@ function formatEventTime(utcTime, timezone) {
 // LISATUD: normaliseerib API kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 // (toetab nii vana camelCase kuju kui ka apsiidide API snake_case kuju)
 function normalizeQuadratureRecord(item, index, timezone) {
-  const planet = item.planetName || item.planet_name || item.body_name || '-';
+  const originalPlanet =
+    item.planetName || item.planet_name || item.body_name || '-';
+
+  const planet = PLANET_NAMES_ET[originalPlanet] || originalPlanet;
   const angle = item.phaseAngle ?? item.phase_angle ?? item.angle ?? item.type ?? '-';
   const formattedTime = formatEventTime(item.time || item.event_time, timezone);
 
