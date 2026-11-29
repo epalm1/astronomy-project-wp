@@ -1,0 +1,18 @@
+{
+  "apiVersion": 3,
+  "name": "create-block/constellations",
+  "version": "0.1.0",
+  "title": "Konstellatsioonid",
+  "category": "widgets",
+  "icon": "smiley",
+  "description": "Shows which constellations can be seen at a given location",
+  "example": {},
+  "supports": {
+    "html": false
+  },
+  "textdomain": "eas-extensions",
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js"
+}
