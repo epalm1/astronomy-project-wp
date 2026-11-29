@@ -37,3 +37,5 @@ require_once __DIR__ . '/moon-phases-api.php';
 require_once __DIR__ . '/earth-seasons-api.php';
 require_once __DIR__ . '/quadratures-api.php';
 require_once __DIR__ . '/oppositions-api.php';
+require_once __DIR__ . '/eclipses-api.php';
+require_once __DIR__ . '/retrogrades-api.php';

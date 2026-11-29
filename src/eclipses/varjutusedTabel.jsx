@@ -60,7 +60,7 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-// LISATUD: vormindab protsendiväärtuse (nt "85%" või säilitab olemasoleva teksti)
+/* LISATUD: vormindab protsendiväärtuse (nt "85%" või säilitab olemasoleva teksti)
 function formatPercent(rawPercent) {
   if (rawPercent === null || rawPercent === undefined || rawPercent === '') {
     return '-';
@@ -68,63 +68,50 @@ function formatPercent(rawPercent) {
 
   const str = String(rawPercent).trim();
   return str.includes('%') ? str : `${str}%`;
-}
+} */
 
 // LISATUD: normaliseerib varjutuste kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
+
 function normalizeEclipseRecord(item, index, timezone) {
   const eclipseType =
-    item.eclipse ||
     item.eclipse_type ||
-    item.eclipseType ||
     item.type_name ||
     item.name ||
-    '-';
+    `Varjutus (${item.type})`;
 
-  const startFormatted = formatEventTime(
-    item.start || item.start_time || item.startTime,
-    timezone
+  const startFormatted = formatEventTime(item.start, timezone);
+  const peakFormatted = formatEventTime(item.peak, timezone);
+  const endFormatted = formatEventTime(item.end, timezone);
+
+  // Calculate duration from start/end timestamps (seconds from API).
+  const totalMinutes = Math.round(
+    Number(item.duration_seconds || 0) / 60
   );
-  const peakFormatted = formatEventTime(
-    item.peak || item.peak_time || item.peakTime,
-    timezone
-  );
-  const endFormatted = formatEventTime(
-    item.end || item.end_time || item.endTime,
-    timezone
-  );
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
 
   const duration =
-    item.dur ||
-    item.duration ||
-    item.kestus ||
-    '-';
+    item.duration_seconds != null
+      ? `${hours} h ${minutes} min`
+      : '-';
 
-  const location =
-    item.loc ||
-    item.location ||
-    item.asukoht ||
-    '-';
-
-  const percent = formatPercent(
-    item.percent ??
-      item.visibility_percent ??
-      item.visibilityPercent ??
-      item.magnitude ??
-      null
-  );
+  // Database only tells us whether the eclipse is observable in Estonia.
+  const location = Number(item.observable_in_est) === 1
+    ? 'Jah'
+    : 'Ei';
 
   return {
-    id:
-      item.id ??
-      `${eclipseType}-${startFormatted.date}-${peakFormatted.date}-${index}`,
+    id: item.id ?? `eclipse-${index}`,
     eclipseType,
     start: startFormatted,
     peak: peakFormatted,
     end: endFormatted,
     duration,
     location,
-    percent,
+    //percent: '-',
   };
+  
 }
 
 // MUUDETUD: nimetasime komponendi ümber VarjutusedTable-iks ja lisasime vaikimisi prop-id
@@ -349,8 +336,7 @@ export default function VarjutusedTable({
               <th className="eas-varjutused__th">Tipp</th>
               <th className="eas-varjutused__th">Lõpp</th>
               <th className="eas-varjutused__th">Kestus</th>
-              <th className="eas-varjutused__th">Asukoht</th>
-              <th className="eas-varjutused__th">Nähtavuse protsent</th>
+              <th className="eas-varjutused__th">Nähtav Eestis</th>
             </tr>
           </thead>
 
@@ -391,16 +377,13 @@ export default function VarjutusedTable({
                     <span className="datefield_normal">{row.location}</span>
                   </td>
 
-                  <td className="eas-varjutused__cell">
-                    <span className="datefield_normal">{row.percent}</span>
-                  </td>
                 </tr>
               ))
             ) : (
               // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="7" kõigi veergude ulatuses)
               !loading && (
                 <tr className="eas-varjutused__row">
-                  <td colSpan="7" className="eas-varjutused__cell">
+                  <td colSpan="6" className="eas-varjutused__cell">
                     Valitud ajavahemikus varjutusi ei leitud.
                   </td>
                 </tr>
