@@ -104,40 +104,39 @@ function formatMagnitude(rawMag) {
 }
 
 //koondab ühe planeedi vastasseisude kirjed ja normaliseerib väljad API vastusest
+
 function getOppositionEvents(records, planet, timezone) {
   const planetBodyLower = planet.body.toLowerCase();
   const planetNameLower = planet.name.toLowerCase();
 
   return records
     .filter((record) => {
-      const recordBody = String(
-        record.body_name || record.planet_name || record.planetName || record.planet || ''
-      ).toLowerCase();
-      return recordBody === planetBodyLower || recordBody === planetNameLower;
+      const recordBody = String(record.body_name || '').toLowerCase();
+
+      return (
+        recordBody === planetBodyLower ||
+        recordBody === planetNameLower
+      );
     })
-    .sort((a, b) => new Date(a.time || a.event_time) - new Date(b.time || b.event_time))
+    .sort(
+      (a, b) =>
+        new Date(a.time_UTC) - new Date(b.time_UTC)
+    )
     .map((event, index) => {
       const formattedTime = formatEventTime(
-        event.time || event.event_time,
+        event.time_UTC,
         timezone
       );
-
-      const rawAngle =
-        event.phase_angle ?? event.phaseAngle ?? event.angle ?? null;
-      const rawMag =
-        event.magnitude ??
-        event.apparent_magnitude ??
-        event.brightness ??
-        null;
 
       return {
         id: event.id ?? `${planet.body}-${index}`,
         ...formattedTime,
-        angle: formatPhaseAngle(rawAngle),
-        magnitude: formatMagnitude(rawMag),
+        angle: formatPhaseAngle(event.phase_angle),
+        magnitude: formatMagnitude(event.magnitude),
       };
     });
 }
+
 
 export default function VastasseisudTable({
   initialStartYear = 2020,
