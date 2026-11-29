@@ -1,10 +1,10 @@
 import { useState, useEffect } from '@wordpress/element';
 
-//aastate piirangud
+// aastate piirangud
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2199;
 
-//abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
+// abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
   const num = Number(value);
 
@@ -15,7 +15,7 @@ function clamp(value, min, max) {
   return Math.min(Math.max(num, min), max);
 }
 
-//et kuupäev ja kellaaeg kuvataks ühtlaselt
+// et kuupäev ja kellaaeg kuvataks ühtlaselt
 function formatEventTime(utcTime, timezone) {
   if (!utcTime) {
     return {
@@ -24,7 +24,7 @@ function formatEventTime(utcTime, timezone) {
     };
   }
 
-  //tagab, et ajatempel ilma 'Z' või '+' tähiseta tõlgendatakse UTC-na
+  // tagab, et ajatempel ilma 'Z' või '+' tähiseta tõlgendatakse UTC-na
   const normalizedUtc =
     typeof utcTime === 'string' && !utcTime.endsWith('Z') && !utcTime.includes('+')
       ? `${utcTime}Z`
@@ -59,24 +59,56 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
+// MUUDETUD: toetab kahte planeeti (Planeet 1 ja Planeet 2) ning algus- ja lõppkuupäeva
 function normalizeConjunctionRecord(item, index, timezone) {
-  const planet =
+  const planet1 =
+    item.planet1 ||
+    item.planet_1 ||
+    item.body1 ||
+    item.body_1 ||
     item.body_name ||
     item.planet_name ||
     item.planetName ||
     item.planet ||
     '-';
 
-  const formattedTime = formatEventTime(
-    item.time || item.event_time,
-    timezone
-  );
+  const planet2 =
+    item.planet2 ||
+    item.planet_2 ||
+    item.body2 ||
+    item.body_2 ||
+    item.target_body ||
+    item.second_body ||
+    '-';
+
+  const rawStart =
+    item.start_time ||
+    item.startTime ||
+    item.start_date ||
+    item.startDate ||
+    item.time ||
+    item.event_time;
+
+  const rawEnd =
+    item.end_time ||
+    item.endTime ||
+    item.end_date ||
+    item.endDate ||
+    null;
+
+  const formattedStart = formatEventTime(rawStart, timezone);
+  const formattedEnd = formatEventTime(rawEnd, timezone);
 
   return {
-    id: item.id ?? `${planet}-${formattedTime.date}-${formattedTime.time}-${index}`,
-    planet,
-    date: formattedTime.date,
-    time: formattedTime.time,
+    id:
+      item.id ??
+      `${planet1}-${planet2}-${formattedStart.date}-${formattedEnd.date}-${index}`,
+    planet1,
+    planet2,
+    startDate: formattedStart.date,
+    startTime: formattedStart.time,
+    endDate: formattedEnd.date,
+    endTime: formattedEnd.time,
   };
 }
 
@@ -97,7 +129,7 @@ export default function KonjunktsioonidTable({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  //valitud ajavööndi arvutamine
+  // valitud ajavööndi arvutamine
   const displayTimezone =
     tz === 'utc'
       ? 'UTC'
@@ -130,7 +162,7 @@ export default function KonjunktsioonidTable({
 
         const data = await response.json();
 
-        //kontroll, et vastus oleks massiiv
+        // kontroll, et vastus oleks massiiv
         if (!Array.isArray(data)) {
           throw new Error('Ootamatu API vastus.');
         }
@@ -153,7 +185,7 @@ export default function KonjunktsioonidTable({
     return () => controller.abort();
   }, [startYear, endYear, displayTimezone]);
 
-  //aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
+  // aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
   function shiftYears(delta) {
     const safeDelta =
       delta > 0
@@ -164,13 +196,13 @@ export default function KonjunktsioonidTable({
     setEndYear((prev) => prev + safeDelta);
   }
 
-  //algusaasta muutmise käitleja koos clamp() kontrolliga
+  // algusaasta muutmise käitleja koos clamp() kontrolliga
   function handleStartYearChange(e) {
     const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
     setStartYear(nextStart);
   }
 
-  //lõppaasta muutmise käitleja koos clamp() kontrolliga
+  // lõppaasta muutmise käitleja koos clamp() kontrolliga
   function handleEndYearChange(e) {
     const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
     setEndYear(nextEnd);
@@ -280,11 +312,16 @@ export default function KonjunktsioonidTable({
       <div className="eas-konjunktsioonid__table-wrap">
         <table className="eas-konjunktsioonid__table">
           <thead>
+            {/* MUUDETUD: neli veergu: Planeet 1, Planeet 2, Alguskuupäev, Lõppkuupäev */}
             <tr>
               <th className="eas-konjunktsioonid__th eas-konjunktsioonid__th--planet">
-                Planeet
+                Planeet 1
               </th>
-              <th className="eas-konjunktsioonid__th">Kuupäev</th>
+              <th className="eas-konjunktsioonid__th eas-konjunktsioonid__th--planet">
+                Planeet 2
+              </th>
+              <th className="eas-konjunktsioonid__th">Alguskuupäev</th>
+              <th className="eas-konjunktsioonid__th">Lõppkuupäev</th>
             </tr>
           </thead>
 
@@ -292,20 +329,31 @@ export default function KonjunktsioonidTable({
             {tableRows.length > 0 ? (
               tableRows.map((row) => (
                 <tr key={row.id} className="eas-konjunktsioonid__row">
-                  <th className="eas-konjunktsioonid__planet">{row.planet}</th>
+                  <th className="eas-konjunktsioonid__planet">
+                    {row.planet1}
+                  </th>
                   <td className="eas-konjunktsioonid__cell">
-                    <span className="datefield_normal">{row.date}</span>{' '}
-                    {row.time && (
-                      <span className="timefield_normal">{row.time}</span>
+                    {row.planet2}
+                  </td>
+                  <td className="eas-konjunktsioonid__cell">
+                    <span className="datefield_normal">{row.startDate}</span>{' '}
+                    {row.startTime && (
+                      <span className="timefield_normal">{row.startTime}</span>
+                    )}
+                  </td>
+                  <td className="eas-konjunktsioonid__cell">
+                    <span className="datefield_normal">{row.endDate}</span>{' '}
+                    {row.endTime && (
+                      <span className="timefield_normal">{row.endTime}</span>
                     )}
                   </td>
                 </tr>
               ))
             ) : (
-              //teade juhuks, kui valitud vahemikus andmeid pole
+              // teade juhuks, kui valitud vahemikus andmeid pole
               !loading && (
                 <tr className="eas-konjunktsioonid__row">
-                  <td colSpan="2" className="eas-konjunktsioonid__cell">
+                  <td colSpan="4" className="eas-konjunktsioonid__cell">
                     Valitud ajavahemikus konjunktsioone ei leitud.
                   </td>
                 </tr>
