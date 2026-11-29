@@ -225,7 +225,7 @@ export default function EarthSeasons() {
 									}
 								} }
 							/>
-							<b>–</b>
+							<b>– </b>
 							<input
 								type="number"
 								value={ endInput }
