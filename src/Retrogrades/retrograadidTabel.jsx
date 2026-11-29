@@ -1,0 +1,357 @@
+// MUUDETUD: kasutame WordPressi standardset '@wordpress/element' teeki ja eemaldasime vanad Vite'i/DataTable impordid
+import { useState, useEffect } from '@wordpress/element';
+
+// LISATUD: aastate piirangud, et sisestatud väärtused püsiksid mõistlikus vahemikus
+const MIN_YEAR = 1900;
+const MAX_YEAR = 2199;
+
+// LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
+function clamp(value, min, max) {
+  const num = Number(value);
+
+  if (Number.isNaN(num)) {
+    return min;
+  }
+
+  return Math.min(Math.max(num, min), max);
+}
+
+// MUUDETUD: asendasime vana toLocaleString() loogika formatEventTime() funktsiooniga,
+// et kuupäev ja kellaaeg kuvataks ühtlaselt (.datefield_normal ja .timefield_normal)
+function formatEventTime(utcTime, timezone) {
+  if (!utcTime) {
+    return {
+      date: '-',
+      time: '',
+    };
+  }
+
+  // LISATUD: tagab, et ilma 'Z' või '+' märgita ajatempel tõlgendatakse UTC-na
+  const normalizedUtc =
+    typeof utcTime === 'string' && !utcTime.endsWith('Z') && !utcTime.includes('+')
+      ? `${utcTime}Z`
+      : utcTime;
+
+  const date = new Date(normalizedUtc);
+
+  if (Number.isNaN(date.getTime())) {
+    return {
+      date: '-',
+      time: '',
+    };
+  }
+
+  const dateFormatter = new Intl.DateTimeFormat('et-EE', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+
+  const timeFormatter = new Intl.DateTimeFormat('et-EE', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  return {
+    date: dateFormatter.format(date),
+    time: timeFormatter.format(date),
+  };
+}
+
+// MUUDETUD: normaliseerib retrograadide kirjed ning toetab algus- ja lõppkuupäeva välju,
+// et andmebaasi tiimikaaslasel oleks lihtne oma andmed külge haakida
+function normalizeRetrogradeRecord(item, index, timezone) {
+  const planet =
+    item.body_name ||
+    item.planet_name ||
+    item.planetName ||
+    item.planet ||
+    '-';
+
+  const rawStart =
+    item.start_time ||
+    item.startTime ||
+    item.start_date ||
+    item.startDate ||
+    item.time ||
+    item.event_time;
+
+  const rawEnd =
+    item.end_time ||
+    item.endTime ||
+    item.end_date ||
+    item.endDate ||
+    null;
+
+  const formattedStart = formatEventTime(rawStart, timezone);
+  const formattedEnd = formatEventTime(rawEnd, timezone);
+
+  return {
+    id:
+      item.id ??
+      `${planet}-${formattedStart.date}-${formattedEnd.date}-${index}`,
+    planet,
+    startDate: formattedStart.date,
+    startTime: formattedStart.time,
+    endDate: formattedEnd.date,
+    endTime: formattedEnd.time,
+  };
+}
+
+// MUUDETUD: nimetasime komponendi ümber RetrograadidTable-iks ja lisasime vaikimisi prop-id
+export default function RetrograadidTable({
+  initialStartYear = 2020,
+  initialEndYear = 2026,
+  initialTz = 'loc',
+}) {
+  const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
+
+  const [startYear, setStartYear] = useState(safeInitialStart);
+  const [endYear, setEndYear] = useState(
+    clamp(initialEndYear, safeInitialStart, MAX_YEAR)
+  );
+  // MUUDETUD: 'local' asemel 'loc', et ajavööndi valik ühtiks ülejäänud tabelitega ('loc' / 'utc')
+  const [tz, setTz] = useState(initialTz);
+
+  // MUUDETUD: 'data' -> 'records' ja error-i algväärtus tühjaks sõneks
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // LISATUD: kuvatava ajavööndi määramine
+  const displayTimezone =
+    tz === 'utc'
+      ? 'UTC'
+      : Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchRetrogrades() {
+      setLoading(true);
+      setError('');
+
+      // MUUDETUD: päringu parameetrid snake_case kujule (start_year, end_year, timezone)
+      const params = new URLSearchParams({
+        start_year: String(startYear),
+        end_year: String(endYear),
+        timezone: displayTimezone,
+      });
+
+      try {
+        // MUUDETUD: parandasime vana vale '/api/quadratures' teekonna WordPressi REST API endpointiks '/wp-json/eas/v1/retrogrades'
+        const response = await fetch(
+          `/wp-json/eas/v1/retrogrades?${params.toString()}`,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`API päring ebaõnnestus (${response.status})`);
+        }
+
+        const data = await response.json();
+
+        // LISATUD: kontroll, et vastus oleks massiiv
+        if (!Array.isArray(data)) {
+          throw new Error('Ootamatu API vastus.');
+        }
+
+        setRecords(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setError(err.message || 'Andmete laadimine ebaõnnestus.');
+          setRecords([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchRetrogrades();
+
+    return () => controller.abort();
+  }, [startYear, endYear, displayTimezone]);
+
+  // MUUDETUD: aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
+  function shiftYears(delta) {
+    const safeDelta =
+      delta > 0
+        ? Math.min(delta, MAX_YEAR - endYear)
+        : Math.max(delta, MIN_YEAR - startYear);
+
+    setStartYear((prev) => prev + safeDelta);
+    setEndYear((prev) => prev + safeDelta);
+  }
+
+  // LISATUD: algusaasta muutmise käitleja koos clamp() kontrolliga
+  function handleStartYearChange(e) {
+    const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
+    setStartYear(nextStart);
+  }
+
+  // LISATUD: lõppaasta muutmise käitleja koos clamp() kontrolliga
+  function handleEndYearChange(e) {
+    const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
+    setEndYear(nextEnd);
+  }
+
+  // MUUDETUD: ridade vormindamine normalizeRetrogradeRecord() abil
+  const tableRows = records.map((item, index) =>
+    normalizeRetrogradeRecord(item, index, displayTimezone)
+  );
+
+  return (
+    // MUUDETUD: ühtlustatud CSS klassinimed (.eas-retrograadid)
+    <div className="eas-retrograadid">
+      {/* MUUDETUD: asendasime välise DateFilterHeader komponendi sisseehitatud juhtribaga */}
+      <div className="eas-retrograadid__controls">
+        <button
+          type="button"
+          className="eas-retrograadid__btn"
+          title="10 aastat tagasi"
+          aria-label="10 aastat tagasi"
+          onClick={() => shiftYears(-10)}
+        >
+          &laquo;
+        </button>
+
+        <button
+          type="button"
+          className="eas-retrograadid__btn"
+          title="1 aasta tagasi"
+          aria-label="1 aasta tagasi"
+          onClick={() => shiftYears(-1)}
+        >
+          &lsaquo;
+        </button>
+
+        <div className="eas-retrograadid__years">
+          <span className="eas-retrograadid__label">Aastad:</span>
+
+          <input
+            type="number"
+            className="eas-retrograadid__input"
+            value={startYear}
+            min={MIN_YEAR}
+            max={endYear}
+            step="1"
+            aria-label="Algusaasta"
+            onChange={handleStartYearChange}
+          />
+
+          <span className="eas-retrograadid__dash">&ndash;</span>
+
+          <input
+            type="number"
+            className="eas-retrograadid__input"
+            value={endYear}
+            min={startYear}
+            max={MAX_YEAR}
+            step="1"
+            aria-label="Lõppaasta"
+            onChange={handleEndYearChange}
+          />
+        </div>
+
+        <label className="eas-retrograadid__tz">
+          <span className="eas-retrograadid__label">Kellaaeg:</span>
+
+          <select
+            className="eas-retrograadid__select"
+            value={tz}
+            onChange={(e) => setTz(e.target.value)}
+          >
+            <option value="loc">kohalik</option>
+            <option value="utc">UTC</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          className="eas-retrograadid__btn"
+          title="1 aasta edasi"
+          aria-label="1 aasta edasi"
+          onClick={() => shiftYears(1)}
+        >
+          &rsaquo;
+        </button>
+
+        <button
+          type="button"
+          className="eas-retrograadid__btn"
+          title="10 aastat edasi"
+          aria-label="10 aastat edasi"
+          onClick={() => shiftYears(10)}
+        >
+          &raquo;
+        </button>
+      </div>
+
+      {loading && (
+        <p className="eas-retrograadid__loading">
+          Andmete laadimine...
+        </p>
+      )}
+
+      {error && (
+        <p className="eas-retrograadid__error" role="alert">
+          Andmete laadimine ebaõnnestus: {error}
+        </p>
+      )}
+
+      {/* MUUDETUD: asendasime välise DataTable komponendi natiivse HTML tabeliga (veerud: Planeet, Algus kuupäev, Lõpp kuupäev) */}
+      <div className="eas-retrograadid__table-wrap">
+        <table className="eas-retrograadid__table">
+          <thead>
+            <tr>
+              <th className="eas-retrograadid__th eas-retrograadid__th--planet">
+                Planeet
+              </th>
+              {/* MUUDETUD: "Kuupäev" asendatud kahe veeruga: "Algus kuupäev" ja "Lõpp kuupäev" */}
+              <th className="eas-retrograadid__th">Algus kuupäev</th>
+              <th className="eas-retrograadid__th">Lõpp kuupäev</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {tableRows.length > 0 ? (
+              tableRows.map((row) => (
+                <tr key={row.id} className="eas-retrograadid__row">
+                  <th className="eas-retrograadid__planet">{row.planet}</th>
+                  <td className="eas-retrograadid__cell">
+                    <span className="datefield_normal">{row.startDate}</span>{' '}
+                    {row.startTime && (
+                      <span className="timefield_normal">{row.startTime}</span>
+                    )}
+                  </td>
+                  <td className="eas-retrograadid__cell">
+                    <span className="datefield_normal">{row.endDate}</span>{' '}
+                    {row.endTime && (
+                      <span className="timefield_normal">{row.endTime}</span>
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="3" uue veergude arvu järgi)
+              !loading && (
+                <tr className="eas-retrograadid__row">
+                  <td colSpan="3" className="eas-retrograadid__cell">
+                    Valitud ajavahemikus retrograade ei leitud.
+                  </td>
+                </tr>
+              )
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
