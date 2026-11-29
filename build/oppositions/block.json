@@ -1,0 +1,16 @@
+{
+  "apiVersion": 3,
+  "name": "create-block/oppositions",
+  "title": "Oppositions",
+  "category": "widgets",
+  "icon": "chart-line",
+  "description": "Displays astronomical opposition events.",
+  "supports": {
+    "html": false
+  },
+  "textdomain": "eas-extensions",
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./view.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css"
+}
