@@ -1,29 +1,21 @@
 ﻿export const ROUTES = {
-	// TODO: Update with the actual LocalWP page slug where the block is embedded
-	ephemerisPage: '/efemeriidid/',
+	ephemerisPage: '/apsiidid',
 };
 
 export const SELECTORS = {
-	navigation: {
-		// TODO: Replace with actual tab role/label or data-testid from front-end code
-		apogeesTab: '[data-testid="tab-apogees"]',
-		eclipsesTab: '[data-testid="tab-eclipses"]',
-	},
-	apogees: {
-		// TODO: Align with actual timeframe input, planet dropdown, and results table selectors
-		timeframeInput: '[data-testid="apogees-timeframe"]',
-		planetSelect: '[data-testid="apogees-planet-select"]',
-		submitButton: '[data-testid="apogees-submit"]',
-		table: '[data-testid="apogees-table"]',
-		tableRows: '[data-testid="apogees-table"] tbody tr',
-	},
-	eclipses: {
-		// TODO: Align with actual location selector, year/timeframe input, and table selectors
-		locationSelect: '[data-testid="eclipses-location-select"]',
-		timeframeInput: '[data-testid="eclipses-timeframe"]',
-		submitButton: '[data-testid="eclipses-submit"]',
-		table: '[data-testid="eclipses-table"]',
-		tableRows: '[data-testid="eclipses-table"] tbody tr',
-		emptyState: '[data-testid="eclipses-empty-state"]',
+	apsiidid: {
+		root: '.eas-apsiidid',
+		startYearInput: 'input[aria-label="Algusaasta"]',
+		endYearInput: 'input[aria-label="Lõppaasta"]',
+		tzSelect: '.eas-apsiidid__select',
+		back10Btn: 'button[aria-label="10 aastat tagasi"]',
+		back1Btn: 'button[aria-label="1 aasta tagasi"]',
+		forward1Btn: 'button[aria-label="1 aasta edasi"]',
+		forward10Btn: 'button[aria-label="10 aastat edasi"]',
+		table: '.eas-apsiidid__table',
+		rows: '.eas-apsiidid__table tbody tr',
+		errorAlert: '.eas-apsiidid__error[role="alert"]',
+		dateFields: '.datefield_normal',
+		timeFields: '.timefield_normal',
 	},
 };
