@@ -1,0 +1,58 @@
+name: Plugin pipeline
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Node setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Node dependencies
+        run: npm ci
+
+      - name: build plugin
+        run: npm run build
+
+      - name: python setup
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r dependencies.txt
+
+      - name: Run unit tests
+        run: python -m pytest tests/unit
+
+      - name: Install playwright
+        run: npx playwright install --with-deps
+
+#      - name: Run e2e tests
+#        run: npm run test:e2e
+
+
+      - name: Build plugin zip
+        run: npm run plugin-zip
+
+
+      - name: Upload plugin zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-plugin
+          path: "*.zip"
