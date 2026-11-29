@@ -9,13 +9,20 @@ from math import asin, tan
 from datetime import date, datetime, timedelta
 
 
-# -------------------------
-# 1. SPICE kernelid
-# -------------------------
+import os
+from pathlib import Path
+from spiceypy import furnsh
 
-furnsh('de442.bsp')
-furnsh('pck00011.tpc')
-furnsh('naif0012.tls.pc')
+KERNEL_DIR = Path(
+    os.environ.get(
+        'SPICE_KERNEL_DIR',
+        Path(__file__).parent / 'kernels'
+    )
+)
+
+furnsh(str(KERNEL_DIR / 'de442.bsp'))
+furnsh(str(KERNEL_DIR / 'pck00011.tpc'))
+furnsh(str(KERNEL_DIR / 'naif0012.tls.pc'))
 
 
 # -------------------------
@@ -283,9 +290,9 @@ def find_meridian(et_start, body, location, P=101, T=10):
 
 def format_time(et):
     if et is None:
-        return '--:--:--'
+        return None
 
-    return et2utc(et, 'ISOC', 3)[11:23]
+    return et2utc(et, 'ISOC', 3) + 'Z'
 
 
 # -------------------------
@@ -368,45 +375,43 @@ def calculate_events(
 
 
 # -------------------------
-# 12. Näidis Tartu
+# 12. CLI interface API jaoks
 # -------------------------
 
-latitude = 	58.38
-longitude = 26.73
-height = 35/1000
+import argparse
+import json
 
 
-body = "SUN"
-start_date = "2026-11-28"
-end_date = "2026-11-29"
+def main():
+    parser = argparse.ArgumentParser()
 
+    parser.add_argument('--latitude', type=float, required=True)
+    parser.add_argument('--longitude', type=float, required=True)
+    parser.add_argument('--height', type=float, default=0.035)
 
-# -------------------------
-# 13. Tulemuste väljastamine
-# -------------------------
+    parser.add_argument('--body', type=str, required=True)
 
-results = calculate_events(
-    latitude=latitude,
-    longitude=longitude,
-    body=body,
-    start_date=start_date,
-    end_date=end_date,
-    height=height
-)
+    parser.add_argument('--start_date', type=str, required=True)
+    parser.add_argument('--end_date', type=str, required=True)
 
-print(f'\nTaevakeha: {body.upper()}')
-print(f'Asukoht: {latitude}°, {longitude}°')
-print('\nKuupäev       Tõus             Meridiaan        Loojang')
-print('-' * 70)
+    parser.add_argument('--pressure', type=float, default=101)
+    parser.add_argument('--temperature', type=float, default=10)
 
-for result in results:
+    args = parser.parse_args()
 
-    rises = ', '.join(result['rise']) or '--'
-    sets = ', '.join(result['set']) or '--'
-
-    print(
-        f"{result['date']}   "
-        f"{rises:16} "
-        f"{result['meridian']:16} "
-        f"{sets}"
+    results = calculate_events(
+        latitude=args.latitude,
+        longitude=args.longitude,
+        body=args.body,
+        start_date=args.start_date,
+        end_date=args.end_date,
+        height=args.height,
+        P=args.pressure,
+        T=args.temperature
     )
+
+    print(json.dumps(results, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,191 @@
+.eas-risesetmeridian {
+  --textcolor: #888;
+  --hovercolor: #00ccff88;
+  --bgcolor: #00ccff22;
+
+  font-family: 'Roboto', sans-serif;
+  color: var(--textcolor);
+  max-width: 680px;
+  min-width: 220px;
+  margin: 0 auto;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-collapse: collapse;
+    color: inherit;
+  }
+
+  &__controls {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  &__btn {
+    background-color: var(--bgcolor) !important;
+    border: none !important;
+    border-radius: 0px !important;
+    padding: 10px;
+    font-size: medium;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:first-child {
+      flex-grow: 1;
+      border-top-left-radius: 20px !important;
+    }
+
+    &:last-child {
+      flex-grow: 1;
+      border-top-right-radius: 20px !important;
+    }
+
+    &:hover {
+      background-color: var(--hovercolor) !important;
+      user-select: none;
+    }
+
+    &:active {
+      filter: brightness(2);
+    }
+  }
+
+  &__dates,
+  &__settings,
+  &__tz {
+    padding: 10px;
+    text-align: center;
+    background-color: var(--bgcolor);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-wrap: wrap;
+  }
+
+  &__label {
+    font-size: smaller;
+    font-weight: normal;
+  }
+
+  &__input,
+  &__select {
+    background-color: transparent;
+    border: none;
+    vertical-align: baseline;
+    font-size: medium;
+    font-weight: bold;
+    text-align: center;
+
+    &:hover {
+      background-color: var(--hovercolor);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    &:active {
+      filter: brightness(2);
+    }
+  }
+
+  &__input {
+    width: 120px;
+    max-width: 100%;
+  }
+
+  &__select {
+    width: 100px;
+    max-width: 100%;
+  }
+
+  &__table-wrap {
+    border: 10px solid var(--bgcolor);
+    border-top: 5px solid var(--bgcolor);
+    border-radius: 0 0 20px 20px;
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    height: auto;
+    cursor: text;
+    border-collapse: collapse;
+
+    thead tr {
+      background-color: transparent;
+    }
+
+    th,
+    td {
+      padding: 7px;
+    }
+
+    th {
+      font-size: smaller;
+    }
+
+    tbody tr:nth-child(odd) {
+      background-color: #00ccff11;
+    }
+  }
+
+  &__th {
+    font-size: medium;
+    text-align: center;
+  }
+
+  &__date {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  &__cell {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  &__loading {
+    text-align: center;
+    padding: 12px;
+  }
+
+  &__error {
+    color: #b32d2e;
+    padding: 10px;
+  }
+
+  &__empty {
+    text-align: center;
+    padding: 15px;
+  }
+
+  @media (max-width: 650px) {
+    &__controls,
+    &__settings,
+    &__dates {
+      align-items: stretch;
+    }
+
+    &__dates,
+    &__settings {
+      width: 100%;
+    }
+
+    &__input,
+    &__select {
+      min-width: 0;
+    }
+
+    &__table th,
+    &__table td {
+      padding: 5px;
+    }
+  }
+}
