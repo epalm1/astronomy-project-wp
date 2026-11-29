@@ -12,7 +12,9 @@
 		"lint:js": "wp-scripts lint-js",
 		"packages-update": "wp-scripts packages-update",
 		"plugin-zip": "wp-scripts plugin-zip",
-		"start": "wp-scripts start --blocks-manifest"
+		"start": "wp-scripts start --blocks-manifest",
+		"test:e2e": "npm run build && playwright test",
+		"test:e2e:report": "playwright show-report"
 	},
 	"dependencies": {
 		"@wordpress/block-editor": "latest",
@@ -22,6 +24,7 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",
+		"@types/node": "^26.6.11",
 		"@wordpress/scripts": "^35.0.0"
 	}
 }

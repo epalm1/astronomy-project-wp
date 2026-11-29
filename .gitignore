@@ -31,4 +31,7 @@ node_modules/
 
 .gitignore
 
-
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
