@@ -1,18 +1,16 @@
 {
-	"apiVersion": 3,
-	"name": "create-block/oppositions",
-	"version": "0.1.0",
-	"title": "Vastasseisud",
-	"category": "widgets",
-	"icon": "smiley",
-	"description": "Table that shows opposition planets' info",
-	"example": {},
-	"supports": {
-		"html": false
-	},
-	"textdomain": "eas-extensions",
-	"editorScript": "file:./index.js",
-	"editorStyle": "file:./index.css",
-	"style": "file:./style-index.css",
-	"viewScript": "file:./view.js"
+  "apiVersion": 3,
+  "name": "create-block/oppositions",
+  "title": "Oppositions",
+  "category": "widgets",
+  "icon": "chart-line",
+  "description": "Displays astronomical opposition events.",
+  "supports": {
+    "html": false
+  },
+  "textdomain": "eas-extensions",
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./view.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css"
 }
