@@ -1,0 +1,171 @@
+/*!***************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[4].use[1]!./node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[4].use[2]!./node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[4].use[3]!./src/moon-phases/style.scss ***!
+  \***************************************************************************************************************************************************************************************************************************************************/
+.moon-phases-widget {
+  --textcolor: #888;
+  --hovercolor: #00ccff88;
+  --bgcolor: #00ccff22;
+  font-family: "Roboto", sans-serif;
+  color: var(--textcolor);
+  max-width: 600px;
+  min-width: 220px;
+  margin: 0 auto;
+}
+.moon-phases-widget *,
+.moon-phases-widget *::before,
+.moon-phases-widget *::after {
+  box-sizing: border-box;
+  border-collapse: collapse;
+  color: inherit;
+}
+.moon-phases-widget .moon-phases-controls {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+}
+.moon-phases-widget .moon-phases-nav {
+  background-color: var(--bgcolor);
+  border: none;
+  padding: 10px;
+  font-size: medium;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.moon-phases-widget .moon-phases-nav:first-child {
+  flex-grow: 1;
+  border-top-right-radius: 20px;
+}
+.moon-phases-widget .moon-phases-nav:last-child {
+  flex-grow: 1;
+  border-top-left-radius: 20px;
+}
+.moon-phases-widget .moon-phases-nav:hover {
+  background-color: var(--hovercolor);
+  -webkit-user-select: none;
+          user-select: none;
+}
+.moon-phases-widget .moon-phases-nav:active {
+  filter: brightness(2);
+}
+.moon-phases-widget .moon-phases-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.moon-phases-widget .moon-phases-nav svg {
+  display: block;
+}
+.moon-phases-widget .moon-phases-center {
+  padding: 10px;
+  text-align: center;
+  background-color: var(--bgcolor);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.moon-phases-widget .moon-phases-year-label,
+.moon-phases-widget .moon-phases-tz-label {
+  font-size: smaller;
+  font-weight: normal;
+}
+.moon-phases-widget .moon-phases-year-label input,
+.moon-phases-widget .moon-phases-tz-label select {
+  background-color: transparent;
+  border: none;
+  vertical-align: baseline;
+  font-size: medium;
+  font-weight: bold;
+  text-align: center;
+}
+.moon-phases-widget .moon-phases-year-label input:hover,
+.moon-phases-widget .moon-phases-tz-label select:hover {
+  background-color: var(--hovercolor);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.moon-phases-widget .moon-phases-year-label input:active,
+.moon-phases-widget .moon-phases-tz-label select:active {
+  filter: brightness(2);
+}
+.moon-phases-widget .moon-phases-year-label input {
+  width: 58px;
+}
+.moon-phases-widget .moon-phases-tz-label select {
+  width: 80px;
+}
+.moon-phases-widget .moon-phases-table-wrapper {
+  border: 10px solid var(--bgcolor);
+  border-top: 5px solid var(--bgcolor);
+  border-radius: 0 0 20px 20px;
+  overflow-x: auto;
+}
+.moon-phases-widget .moon-phases-table {
+  width: 100%;
+  height: 100%;
+  cursor: text;
+  border-collapse: collapse;
+}
+.moon-phases-widget .moon-phases-table thead tr {
+  background-color: transparent;
+}
+.moon-phases-widget .moon-phases-table th,
+.moon-phases-widget .moon-phases-table td {
+  padding: 2px 7px;
+}
+.moon-phases-widget .moon-phases-table th {
+  font-size: smaller;
+}
+.moon-phases-widget .moon-phases-table tbody tr:nth-child(odd) {
+  background-color: rgba(0, 204, 255, 0.0666666667);
+}
+.moon-phases-widget .moon-phases-heading {
+  font-size: medium;
+  font-weight: normal;
+}
+.moon-phases-widget .moon-phases-icon-heading {
+  padding-top: 0;
+  padding-bottom: 5px;
+}
+.moon-phases-widget .moon-phases-icon {
+  display: block;
+  font-size: 18px;
+  line-height: 1;
+}
+.moon-phases-widget .moon-phase-event {
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+}
+.moon-phases-widget .moon-phase-date {
+  display: inline-block;
+  text-align: left;
+  margin-left: 5px;
+  font-size: smaller;
+}
+.moon-phases-widget .moon-phase-time {
+  display: inline-block;
+  text-align: left;
+  width: 35px;
+  font-size: x-small;
+}
+@media (max-width: 490px) {
+  .moon-phases-widget .moon-phases-heading {
+    font-size: x-small;
+  }
+  .moon-phases-widget .moon-phase-date {
+    display: inline-block;
+    text-align: left;
+    margin-left: 3px;
+    font-size: xx-small;
+  }
+  .moon-phases-widget .moon-phase-time {
+    display: inline-block;
+    text-align: left;
+    width: 25px;
+    font-size: xx-small;
+  }
+}
