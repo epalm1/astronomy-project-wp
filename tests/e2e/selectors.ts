@@ -1,5 +1,5 @@
 ﻿export const ROUTES = {
-	ephemerisPage: '/apsiidid',
+	ephemerisPage: 'efemeriidid/apsiidid',
 };
 
 export const SELECTORS = {
