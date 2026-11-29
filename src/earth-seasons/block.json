@@ -1,0 +1,17 @@
+
+{
+	"apiVersion": 3,
+	"name": "create-block/earth-seasons",
+	"title": "Earth Seasons",
+	"category": "widgets",
+	"icon": "calendar",
+	"description": "Displays Earth's seasonal events.",
+	"supports": {
+		"html": false
+	},
+	"textdomain": "eas-extensions",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": "file:./view.js"
+}

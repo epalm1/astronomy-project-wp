@@ -1,0 +1,295 @@
+.moon-phases-widget {
+	--textcolor: #888;
+	--hovercolor: #00ccff88;
+	--bgcolor: #00ccff22;
+
+	font-family: 'Roboto', sans-serif;
+	color: var(--textcolor);
+	max-width: 600px;
+	min-width: 220px;
+	margin: 0 auto;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+		border-collapse: collapse;
+		color: inherit;
+	}
+
+	/* ----------------------------------------
+	   Navigation, year input and timezone
+	---------------------------------------- */
+
+	.moon-phases-controls {
+		width: 100%;
+		display: flex;
+		align-items: stretch;
+		flex-wrap: nowrap;
+	}
+
+	.moon-phases-nav {
+		flex: 0 0 40px;
+		width: 40px;
+		min-width: 40px;
+		max-width: 40px;
+
+		background-color: var(--bgcolor);
+		border: none;
+		padding: 10px;
+		margin: 0;
+
+		font-size: medium;
+		font-weight: bold;
+		line-height: normal;
+
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		&:first-child {
+			border-top-left-radius: 20px;
+		}
+
+		&:last-child {
+			border-top-right-radius: 20px;
+		}
+
+		&:hover {
+			background-color: var(--hovercolor);
+			user-select: none;
+		}
+
+		&:active {
+			filter: brightness(2);
+		}
+
+		&:disabled {
+			opacity: 0.4;
+			cursor: default;
+		}
+
+		svg {
+			display: block;
+			flex-shrink: 0;
+		}
+	}
+
+	.moon-phases-center {
+		flex: 1 1 auto;
+		min-width: 0;
+
+		padding: 6px 4px;
+		margin: 0;
+
+		text-align: center;
+		background-color: var(--bgcolor);
+
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: nowrap;
+		gap: 8px;
+
+		white-space: nowrap;
+	}
+
+	.moon-phases-year-label,
+	.moon-phases-tz-label {
+		display: inline-flex !important;
+		flex: 0 0 auto !important;
+		align-items: center;
+		justify-content: center;
+		gap: 3px;
+
+		margin: 0 !important;
+		padding: 0 !important;
+
+		font-size: smaller !important;
+		font-weight: normal !important;
+		line-height: 1.2 !important;
+		white-space: nowrap !important;
+	}
+
+	.moon-phases-year-label input,
+	.moon-phases-tz-label select {
+		display: inline-block !important;
+		flex: 0 0 auto !important;
+
+		height: auto !important;
+		min-height: 0 !important;
+		max-height: none !important;
+
+		margin: 0 !important;
+		padding: 2px !important;
+
+		background-color: transparent !important;
+		border: none !important;
+		border-radius: 0 !important;
+		box-shadow: none !important;
+
+		vertical-align: middle;
+		font-family: inherit !important;
+		font-size: medium !important;
+		font-weight: bold !important;
+		line-height: 1.2 !important;
+
+		text-align: center;
+		white-space: nowrap !important;
+
+		&:hover {
+			background-color: var(--hovercolor) !important;
+			text-decoration: underline;
+			cursor: pointer;
+		}
+
+		&:active {
+			filter: brightness(2);
+		}
+	}
+
+	.moon-phases-year-label input {
+		width: 58px !important;
+		min-width: 58px !important;
+		max-width: 58px !important;
+	}
+
+	.moon-phases-tz-label select {
+		width: 80px !important;
+		min-width: 80px !important;
+		max-width: 80px !important;
+	}
+
+	/* ----------------------------------------
+	   Moon phase table
+	---------------------------------------- */
+
+	.moon-phases-table-wrapper {
+		border: 10px solid var(--bgcolor);
+		border-top: 5px solid var(--bgcolor);
+		border-radius: 0 0 20px 20px;
+		overflow-x: auto;
+	}
+
+	.moon-phases-table {
+		width: 100%;
+		height: 100%;
+		cursor: text;
+		border-collapse: collapse;
+
+		thead tr {
+			background-color: transparent;
+		}
+
+		th,
+		td {
+			padding: 2px 7px;
+		}
+
+		th {
+			font-size: smaller;
+		}
+
+		tbody tr:nth-child(odd) {
+			background-color: #00ccff11;
+		}
+	}
+
+	.moon-phases-heading {
+		font-size: medium;
+		font-weight: normal;
+	}
+
+	.moon-phases-icon-heading {
+		padding-top: 0;
+		padding-bottom: 5px;
+	}
+
+	.moon-phases-icon {
+		display: block;
+		font-size: 18px;
+		line-height: 1;
+	}
+
+	/* ----------------------------------------
+	   Event date and time
+	---------------------------------------- */
+
+	.moon-phase-event {
+		display: block;
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.moon-phase-date {
+		display: inline-block;
+		text-align: right;
+		margin-right: 5px;
+		font-size: smaller;
+	}
+
+	.moon-phase-time {
+		display: inline-block;
+		text-align: right;
+		width: 35px;
+		font-size: x-small;
+	}
+
+	/* ----------------------------------------
+	   Responsive layout
+	---------------------------------------- */
+
+	@media (max-width: 490px) {
+		.moon-phases-heading {
+			font-size: x-small;
+		}
+
+		.moon-phase-date {
+			display: inline-block;
+			text-align: right;
+			margin-right: 3px;
+			font-size: xx-small;
+		}
+
+		.moon-phase-time {
+			display: inline-block;
+			text-align: right;
+			width: 25px;
+			font-size: xx-small;
+		}
+
+		.moon-phases-center {
+			gap: 4px;
+			padding: 4px 2px;
+		}
+
+		.moon-phases-year-label,
+		.moon-phases-tz-label {
+			font-size: 11px !important;
+			gap: 2px;
+		}
+
+		.moon-phases-year-label input {
+			width: 48px !important;
+			min-width: 48px !important;
+			max-width: 48px !important;
+			font-size: 13px !important;
+		}
+
+		.moon-phases-tz-label select {
+			width: 65px !important;
+			min-width: 65px !important;
+			max-width: 65px !important;
+			font-size: 13px !important;
+		}
+
+		.moon-phases-nav {
+			flex-basis: 32px;
+			width: 32px;
+			min-width: 32px;
+			max-width: 32px;
+			padding: 8px;
+		}
+	}
+}

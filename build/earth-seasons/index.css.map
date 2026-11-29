@@ -1,0 +1,1 @@
+{"version":3,"file":"earth-seasons/index.css","mappings":";;;AACA;EACC;AAAD,C","sources":["webpack://eas-extensions/./src/earth-seasons/editor.scss"],"sourcesContent":["\r\n.wp-block-create-block-earth-seasons {\r\n\twidth: 100%;\r\n}\r\n"],"names":[],"sourceRoot":""}

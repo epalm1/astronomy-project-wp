@@ -5,7 +5,7 @@
 
   font-family: 'Roboto', sans-serif;
   color: var(--textcolor);
-  max-width: 600px;
+  max-width: 680px; //600px
   min-width: 220px;
   margin: 0 auto;
 
@@ -24,8 +24,9 @@
   }
 
   &__btn {
-    background-color: var(--bgcolor);
-    border: none;
+    background-color: var(--bgcolor) !important;
+    border: none !important;
+    border-radius: 0px !important;
     padding: 10px;
     font-size: medium;
     font-weight: bold;
@@ -36,16 +37,16 @@
 
     &:first-child {
       flex-grow: 1;
-      border-top-left-radius: 20px;
+      border-top-left-radius: 20px !important;
     }
 
     &:last-child {
       flex-grow: 1;
-      border-top-right-radius: 20px;
+      border-top-right-radius: 20px !important;
     }
 
     &:hover {
-      background-color: var(--hovercolor);
+      background-color: var(--hovercolor) !important;;
       user-select: none;
     }
 
@@ -112,7 +113,7 @@
 
   &__table {
     width: 100%;
-    height: 100%;
+    height: auto;
     cursor: text;
     border-collapse: collapse;
 
