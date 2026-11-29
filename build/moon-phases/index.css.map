@@ -1,0 +1,1 @@
+{"version":3,"file":"moon-phases/index.css","mappings":";;;AAAA;EACC;AACD,C","sources":["webpack://eas-extensions/./src/moon-phases/editor.scss"],"sourcesContent":[".moon-phases-widget {\r\n\twidth: 100%;\r\n}"],"names":[],"sourceRoot":""}

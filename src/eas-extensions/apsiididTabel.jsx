@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from '@wordpress/element';
 
 const MIN_YEAR = 1900;
