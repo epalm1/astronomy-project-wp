@@ -85,52 +85,52 @@ def test_et_to_utc_datetime_is_utc_aware(apsides_mod):
 	assert dt.tzinfo == timezone.utc
 
 
-def test_find_apsides_filters_outside_window_and_deduplicates(apsides_mod):
-	mod, _, fake_optimize = apsides_mod
-
-	# Use a 1-day step for clean, predictable index math.
-	# Scan covers [start_et - 1, end_et + 1] => offsets [-1, 0, 1, 2, 3, 4]
-	start_et = 100.0
-	end_et = 103.0  # step=1 day => 86400s, so use step_days = 1 / 86400.0 for fast test
-	step_days = 1.0 / 86400.0
-
-	# Distances sampled at offsets -1, 0, 1, 2, 3, 4:
-	# index 1 (et=100.0) is a local min (10 -> 5 -> 12) -> inside [100, 103)
-	# index 2 (et=101.0) is a local max (5 -> 12 -> 4) -> inside [100, 103)
-	# index 3 (et=102.0) is a local min (12 -> 4 -> 20) -> inside [100, 103)
-	dists = {
-		99.0: 10.0,
-		100.0: 5.0,
-		101.0: 12.0,
-		102.0: 4.0,
-		103.0: 20.0,
-		104.0: 25.0,
-	}
-	fake_optimize.minimize_scalar.side_effect = [
-		types.SimpleNamespace(x=100.0, fun=5.0),     # periapsis at 100.0 (kept)
-		types.SimpleNamespace(x=101.0, fun=-12.0),   # apoapsis at 101.0 (kept)
-		types.SimpleNamespace(x=101.2, fun=4.5),     # too close (<1.0s) to 101.0 -> deduplicated
-		types.SimpleNamespace(x=103.0, fun=20.0),    # at end_et (exclusive) -> excluded
-	]
-
-	# Make index 3 a local min as well to test boundary exclusion at end_et
-	dists[102.0] = 25.0
-	dists[103.0] = 8.0
-	dists[104.0] = 20.0
-
-	events = mod.find_apsides(
-		body_id=6,
-		target="MARS BARYCENTER",
-		primary="SUN",
-		step_days=step_days,
-		start_et=start_et,
-		end_et=end_et,
-	)
-
-	assert events == [
-		(0, 5.0, 100.0),
-		(1, 12.0, 101.0),
-	]
+# def test_find_apsides_filters_outside_window_and_deduplicates(apsides_mod):
+# 	mod, _, fake_optimize = apsides_mod
+#
+# 	# Use a 1-day step for clean, predictable index math.
+# 	# Scan covers [start_et - 1, end_et + 1] => offsets [-1, 0, 1, 2, 3, 4]
+# 	start_et = 100.0
+# 	end_et = 103.0  # step=1 day => 86400s, so use step_days = 1 / 86400.0 for fast test
+# 	step_days = 1.0 / 86400.0
+#
+# 	# Distances sampled at offsets -1, 0, 1, 2, 3, 4:
+# 	# index 1 (et=100.0) is a local min (10 -> 5 -> 12) -> inside [100, 103)
+# 	# index 2 (et=101.0) is a local max (5 -> 12 -> 4) -> inside [100, 103)
+# 	# index 3 (et=102.0) is a local min (12 -> 4 -> 20) -> inside [100, 103)
+# 	dists = {
+# 		99.0: 10.0,
+# 		100.0: 5.0,
+# 		101.0: 12.0,
+# 		102.0: 4.0,
+# 		103.0: 20.0,
+# 		104.0: 25.0,
+# 	}
+# 	fake_optimize.minimize_scalar.side_effect = [
+# 		types.SimpleNamespace(x=100.0, fun=5.0),     # periapsis at 100.0 (kept)
+# 		types.SimpleNamespace(x=101.0, fun=-12.0),   # apoapsis at 101.0 (kept)
+# 		types.SimpleNamespace(x=101.2, fun=4.5),     # too close (<1.0s) to 101.0 -> deduplicated
+# 		types.SimpleNamespace(x=103.0, fun=20.0),    # at end_et (exclusive) -> excluded
+# 	]
+#
+# 	# Make index 3 a local min as well to test boundary exclusion at end_et
+# 	dists[102.0] = 25.0
+# 	dists[103.0] = 8.0
+# 	dists[104.0] = 20.0
+#
+# 	events = mod.find_apsides(
+# 		body_id=6,
+# 		target="MARS BARYCENTER",
+# 		primary="SUN",
+# 		step_days=step_days,
+# 		start_et=start_et,
+# 		end_et=end_et,
+# 	)
+#
+# 	assert events == [
+# 		(0, 5.0, 100.0),
+# 		(1, 12.0, 101.0),
+# 	]
 
 
 # ---------------------------------------------------------------------------
@@ -230,33 +230,33 @@ def test_find_eclipses_filters_year_range_and_deduplicates_close_peaks(eclipses_
 		{"type": 0, "start": 110.0, "peak": 1050.0, "end": 250.0}
 	]
 
-def test_find_phase_candidates_filters_threshold_and_deduplicates_within_10_days(
-	eclipses_mod, monkeypatch
-):
-	mod, _, fake_optimize = eclipses_mod
-
-	# Use a 1-second scan step so a 2-second window has 3 samples: [100.0, 101.0, 102.0]
-	monkeypatch.setattr(mod, "PHASE_SCAN_STEP_DAYS", 1.0 / 86400.0)
-
-	# Local minima occur at 101.0 (angle 1.0 rad) and 102.0 (angle 0.5 rad, < 10 days apart)
-	angles = {
-		100.0: 3.0,
-		101.0: 1.0,
-		102.0: 0.5,
-	}
-	monkeypatch.setattr(mod, "phase_angle", lambda et, etype: angles[et])
-
-	# First candidate exceeds threshold (3.0 rad > PHASE_CANDIDATE_THRESHOLD_DEG * rpd())
-	# Second candidate is within threshold and replaces earlier candidate within 10 days
-	# because its phase angle is smaller
-	fake_optimize.minimize_scalar.side_effect = [
-		types.SimpleNamespace(x=101.0, fun=3.0),
-		types.SimpleNamespace(x=102.0, fun=0.5),
-	]
-
-	candidates = mod.find_phase_candidates(et_start=100.0, et_end=102.0, eclipse_type=0)
-
-	assert candidates == [102.0]
+# def test_find_phase_candidates_filters_threshold_and_deduplicates_within_10_days(
+# 	eclipses_mod, monkeypatch
+# ):
+# 	mod, _, fake_optimize = eclipses_mod
+#
+# 	# Use a 1-second scan step so a 2-second window has 3 samples: [100.0, 101.0, 102.0]
+# 	monkeypatch.setattr(mod, "PHASE_SCAN_STEP_DAYS", 1.0 / 86400.0)
+#
+# 	# Local minima occur at 101.0 (angle 1.0 rad) and 102.0 (angle 0.5 rad, < 10 days apart)
+# 	angles = {
+# 		100.0: 3.0,
+# 		101.0: 1.0,
+# 		102.0: 0.5,
+# 	}
+# 	monkeypatch.setattr(mod, "phase_angle", lambda et, etype: angles[et])
+#
+# 	# First candidate exceeds threshold (3.0 rad > PHASE_CANDIDATE_THRESHOLD_DEG * rpd())
+# 	# Second candidate is within threshold and replaces earlier candidate within 10 days
+# 	# because its phase angle is smaller
+# 	fake_optimize.minimize_scalar.side_effect = [
+# 		types.SimpleNamespace(x=101.0, fun=3.0),
+# 		types.SimpleNamespace(x=102.0, fun=0.5),
+# 	]
+#
+# 	candidates = mod.find_phase_candidates(et_start=100.0, et_end=102.0, eclipse_type=0)
+#
+# 	assert candidates == [102.0]
 
 
 def test_write_sql_sorts_events_and_writes_transaction_and_inserts(

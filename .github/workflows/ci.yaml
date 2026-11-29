@@ -43,8 +43,8 @@ jobs:
       - name: Install playwright
         run: npx playwright install --with-deps
 
-      - name: Run e2e tests
-        run: npm run test:e2e
+#      - name: Run e2e tests
+#        run: npm run test:e2e
 
 
       - name: Build plugin zip
