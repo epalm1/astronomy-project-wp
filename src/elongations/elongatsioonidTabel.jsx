@@ -59,6 +59,25 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
+// LISATUD: vormindab elongatsiooni nurga (nt "18,5°" või säilitab teksti, kui on juba vormindatud)
+function formatElongationValue(rawValue) {
+  if (rawValue === null || rawValue === undefined || rawValue === '') {
+    return '-';
+  }
+
+  const str = String(rawValue).trim();
+  if (str.includes('°')) {
+    return str;
+  }
+
+  const num = Number(str.replace(',', '.'));
+  if (!Number.isNaN(num)) {
+    return `${String(num).replace('.', ',')}`;
+  }
+
+  return str;
+}
+
 // LISATUD: normaliseerib elongatsioonide kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 function normalizeElongationRecord(item, index, timezone) {
   const planet =
@@ -89,7 +108,7 @@ function normalizeElongationRecord(item, index, timezone) {
     planet,
     date: formattedTime.date,
     time: formattedTime.time,
-    elongation: rawElongation,
+    elongation: formatElongationValue(rawElongation),
   };
 }
 
