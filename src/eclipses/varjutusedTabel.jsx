@@ -60,18 +60,6 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-/* LISATUD: vormindab protsendiväärtuse (nt "85%" või säilitab olemasoleva teksti)
-function formatPercent(rawPercent) {
-  if (rawPercent === null || rawPercent === undefined || rawPercent === '') {
-    return '-';
-  }
-
-  const str = String(rawPercent).trim();
-  return str.includes('%') ? str : `${str}%`;
-} */
-
-// LISATUD: normaliseerib varjutuste kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
-
 function normalizeEclipseRecord(item, index, timezone) {
   const eclipseType =
     item.eclipse_type ||

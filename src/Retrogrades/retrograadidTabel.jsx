@@ -61,6 +61,39 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
+// arvutab kestuse korrektselt (h tunnid ja min minutid) ning toetab ka algus-/lõpuaja vahet või valmis kestuse välja
+function formatDuration(item, rawStart, rawEnd) {
+  if (item.duration || item.dur || item.kestus) {
+    return String(item.duration || item.dur || item.kestus);
+  }
+
+  let totalSeconds = null;
+
+  if (item.duration_seconds != null && item.duration_seconds !== '') {
+    const parsedSeconds = Number(item.duration_seconds);
+    if (!Number.isNaN(parsedSeconds) && parsedSeconds >= 0) {
+      totalSeconds = parsedSeconds;
+    }
+  } else if (rawStart && rawEnd) {
+    const startMs = new Date(rawStart).getTime();
+    const endMs = new Date(rawEnd).getTime();
+    if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs >= startMs) {
+      totalSeconds = Math.floor((endMs - startMs) / 1000);
+    }
+  }
+
+  if (totalSeconds == null) {
+    return '-';
+  }
+
+  // LISATUD: arvutame täistunnid ja ülejäävad minutid
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return `${hours} h ${minutes} min`;
+}
+
 // MUUDETUD: normaliseerib retrograadide kirjed ning toetab algus- ja lõppkuupäeva välju,
 // et andmebaasi tiimikaaslasel oleks lihtne oma andmed külge haakida
 function normalizeRetrogradeRecord(item, index, timezone) {
@@ -88,6 +121,7 @@ function normalizeRetrogradeRecord(item, index, timezone) {
 
   const formattedStart = formatEventTime(rawStart, timezone);
   const formattedEnd = formatEventTime(rawEnd, timezone);
+  const duration = formatDuration(item, rawStart, rawEnd);
 
   return {
     id:
@@ -98,6 +132,7 @@ function normalizeRetrogradeRecord(item, index, timezone) {
     startTime: formattedStart.time,
     endDate: formattedEnd.date,
     endTime: formattedEnd.time,
+    duration,
   };
 }
 
@@ -306,17 +341,15 @@ export default function RetrograadidTable({
         </p>
       )}
 
-      {/* MUUDETUD: asendasime välise DataTable komponendi natiivse HTML tabeliga (veerud: Planeet, Algus kuupäev, Lõpp kuupäev) */}
       <div className="eas-retrograadid__table-wrap">
         <table className="eas-retrograadid__table">
           <thead>
             <tr>
-              <th className="eas-retrograadid__th eas-retrograadid__th--planet">
-                Planeet
-              </th>
+              <th className="eas-retrograadid__th eas-retrograadid__th--planet">Planeet</th>
               {/* MUUDETUD: "Kuupäev" asendatud kahe veeruga: "Algus kuupäev" ja "Lõpp kuupäev" */}
               <th className="eas-retrograadid__th">Algus kuupäev</th>
               <th className="eas-retrograadid__th">Lõpp kuupäev</th>
+              <th className="eas-retrograadid__th">Kestus</th>
             </tr>
           </thead>
 
@@ -331,19 +364,24 @@ export default function RetrograadidTable({
                       <span className="timefield_normal">{row.startTime}</span>
                     )}
                   </td>
+
                   <td className="eas-retrograadid__cell">
                     <span className="datefield_normal">{row.endDate}</span>{' '}
                     {row.endTime && (
                       <span className="timefield_normal">{row.endTime}</span>
                     )}
                   </td>
+
+                  <td className="eas-retrograadid__cell">
+                    <span className="datefield_normal">{row.duration}</span>
+                  </td>
                 </tr>
               ))
             ) : (
-              // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="3" uue veergude arvu järgi)
+              // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="4" uue veergude arvu järgi)
               !loading && (
                 <tr className="eas-retrograadid__row">
-                  <td colSpan="3" className="eas-retrograadid__cell">
+                  <td colSpan="4" className="eas-retrograadid__cell">
                     Valitud ajavahemikus retrograade ei leitud.
                   </td>
                 </tr>
