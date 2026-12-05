@@ -59,16 +59,25 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-// LISATUD: vormindab elongatsiooni nurga (nt "18,500°")
-function formatElongationValue(value) {
-    const number = Number(value);
+// LISATUD: vormindab elongatsiooni nurga (nt "18,5°" või säilitab teksti, kui on juba vormindatud)
+function formatElongationValue(rawValue) {
+  if (rawValue === null || rawValue === undefined || rawValue === '') {
+    return '-';
+  }
 
-    if (!Number.isFinite(number)) {
-        return "—";
-    }
+  const str = String(rawValue).trim();
+  if (str.includes('°')) {
+    return str;
+  }
 
-    return `${number.toFixed(3).replace(".", ",")}°`;
+  const num = Number(str.replace(',', '.'));
+  if (!Number.isNaN(num)) {
+    return `${String(num).replace('.', ',')}`;
+  }
+
+  return str;
 }
+
 // LISATUD: normaliseerib elongatsioonide kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 function normalizeElongationRecord(item, index, timezone) {
   const planet =
@@ -312,7 +321,7 @@ export default function ElongatsioonidTable({
                 Planeet
               </th>
               <th className="eas-elongatsioonid__th">Kuupäev</th>
-              <th className="eas-elongatsioonid__th">Elongatsioon</th>
+              <th className="eas-elongatsioonid__th">Elongatsioon (kraadid)</th>
             </tr>
           </thead>
 
