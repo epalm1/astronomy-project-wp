@@ -55,6 +55,29 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
+// Vormindab kauguse (toetab numbreid ja stringe, nt "1,52 AU" või numbrilist väärtust)
+function formatDistance(record) {
+  const rawDistance =
+    record.distance ??
+    record.distance_au ??
+    record.distance_km ??
+    record.dist ??
+    null;
+
+  if (rawDistance === null || rawDistance === undefined || rawDistance === '') {
+    return '-';
+  }
+
+  if (typeof rawDistance === 'number') {
+    if (Number.isNaN(rawDistance)) {
+      return '-';
+    }
+    return String(rawDistance).replace('.', ',');
+  }
+
+  return String(rawDistance).trim() || '-';
+}
+
 // Group API records by celestial body and apsis type.
 function getApsisData(records, planet, timezone) {
   const planetRecords = records.filter(
@@ -69,14 +92,17 @@ function getApsisData(records, planet, timezone) {
     .filter((record) => Number(record.type) === 0)
     .sort((a, b) => new Date(a.time) - new Date(b.time));
 
+  // hoiame kauguse eraldi maksimumide ja miinimumide kirjete juures
   return {
     maxima: maxima.map((event) => ({
       id: event.id,
       ...formatEventTime(event.time, timezone),
+      distance: formatDistance(event),
     })),
     minima: minima.map((event) => ({
       id: event.id,
       ...formatEventTime(event.time, timezone),
+      distance: formatDistance(event),
     })),
   };
 }
@@ -283,11 +309,11 @@ export default function ApsiididTable({
         <table className="eas-apsiidid__table">
           <thead>
             <tr>
-              <th className="eas-apsiidid__th eas-apsiidid__th--planet">
-                Planeet
-              </th>
+              <th className="eas-apsiidid__th eas-apsiidid__th--planet">Planeet</th>
               <th className="eas-apsiidid__th">Maksimum</th>
+              <th className="eas-apsiidid__th">Maksimum kaugus</th>
               <th className="eas-apsiidid__th">Miinimum</th>
+              <th className="eas-apsiidid__th">Miinimum kaugus</th>
             </tr>
           </thead>
 
@@ -308,6 +334,7 @@ export default function ApsiididTable({
                     {planet.name}
                   </th>
 
+                  {/* MAKSIMUM */}
                   <td className="eas-apsiidid__cell">
                     {data.maxima.length > 0 ? (
                       data.maxima.map((event) => (
@@ -328,6 +355,25 @@ export default function ApsiididTable({
                     )}
                   </td>
 
+                  {/* MAKSIMUM KAUGUS */}
+                  <td className="eas-apsiidid__cell">
+                    {data.maxima.length > 0 ? (
+                      data.maxima.map((event) => (
+                        <div
+                          key={`${event.id}-max-dist`}
+                          className="eas-apsiidid__event"
+                        >
+                          <span className="datefield_normal">
+                            {event.distance}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <span className="datefield_normal">-</span>
+                    )}
+                  </td>
+
+                  {/* MIINIMUM */}
                   <td className="eas-apsiidid__cell">
                     {data.minima.length > 0 ? (
                       data.minima.map((event) => (
@@ -340,6 +386,24 @@ export default function ApsiididTable({
                           </span>{' '}
                           <span className="timefield_normal">
                             {event.time}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <span className="datefield_normal">-</span>
+                    )}
+                  </td>
+
+                  {/* MIINIMUM KAUGUS */}
+                  <td className="eas-apsiidid__cell">
+                    {data.minima.length > 0 ? (
+                      data.minima.map((event) => (
+                        <div
+                          key={`${event.id}-min-dist`}
+                          className="eas-apsiidid__event"
+                        >
+                          <span className="datefield_normal">
+                            {event.distance}
                           </span>
                         </div>
                       ))
