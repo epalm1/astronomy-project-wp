@@ -30,11 +30,6 @@ furnsh(os.path.join(KERNEL_DIR, "naif0012.tls.pc"))
 PLANETS = {
     "Merkuur": "MERCURY",
     "Veenus": "VENUS",
-    "Marss": "MARS BARYCENTER",
-    "Jupiter": "JUPITER BARYCENTER",
-    "Saturn": "SATURN BARYCENTER",
-    "Uraan": "URANUS BARYCENTER",
-    "Neptuun": "NEPTUNE BARYCENTER",
 }
 
 
@@ -179,7 +174,7 @@ def calculate_planet_elongations(
                 events.append({
                     "body_name": planet_name,
                     "time": utc + "Z",
-                    "elongation": maximum_angle * 180.0 / 3.141592653589793
+                    "elongation": round(maximum_angle * 180.0 / 3.141592653589793, 1)
                 })
 
     return events
