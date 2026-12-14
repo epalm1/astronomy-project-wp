@@ -75,7 +75,14 @@ function normalizeQuadratureRecord(item, index, timezone) {
     item.planetName || item.planet_name || item.body_name || '-';
 
   const planet = PLANET_NAMES_ET[originalPlanet] || originalPlanet;
-  const angle = item.phaseAngle ?? item.phase_angle ?? item.angle ?? item.type ?? '-';
+  const rawAngle = item.phaseAngle ?? item.phase_angle ?? item.angle ?? item.type ?? '-';
+
+const angle =
+  Number(rawAngle) === 90
+    ? 'ida'
+    : Number(rawAngle) === 270
+      ? 'lääne'
+      : rawAngle;
   const formattedTime = formatEventTime(item.time || item.event_time, timezone);
 
   return {
@@ -289,7 +296,7 @@ export default function QuadraturesTable({
               <th className="eas-kvadratuurid__th eas-kvadratuurid__th--planet">
                 Planeet
               </th>
-              <th className="eas-kvadratuurid__th">Faasinurk</th>
+              <th className="eas-kvadratuurid__th">Kvadratuur</th>
               <th className="eas-kvadratuurid__th">Kuupäev</th>
             </tr>
           </thead>
