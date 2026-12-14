@@ -1,7 +1,7 @@
 
 <?php
 /**
- * Rise, set and meridian REST API.
+ * Rise, set, meridian and observing locations REST API.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,22 +10,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'rest_api_init', 'eas_register_risesetmeridian_api' );
 
+
+/**
+ * Register REST API endpoints.
+ */
 function eas_register_risesetmeridian_api() {
 
-    register_rest_route( 'eas/v1', '/risesetmeridian', [
-        'methods'            => WP_REST_Server::READABLE,
-        'callback'           => 'eas_get_risesetmeridian',
+    // Observing locations.
+    register_rest_route( 'eas/v1', '/locations', [
+        'methods'             => WP_REST_Server::READABLE,
+        'callback'            => 'eas_get_locations',
         'permission_callback' => '__return_true',
-        'args'               => [
-            'latitude' => [
-                'required' => true,
-            ],
-            'longitude' => [
-                'required' => true,
-            ],
-            'height' => [
-                'required' => false,
-                'default'  => 0.035,
+    ] );
+
+    // Rise, set and meridian calculations.
+    register_rest_route( 'eas/v1', '/risesetmeridian', [
+        'methods'             => WP_REST_Server::READABLE,
+        'callback'            => 'eas_get_risesetmeridian',
+        'permission_callback' => '__return_true',
+        'args'                => [
+            'location_id' => [
+                'required'          => true,
+                'type'              => 'integer',
+                'sanitize_callback' => 'absint',
             ],
             'body' => [
                 'required'          => true,
@@ -51,16 +58,110 @@ function eas_register_risesetmeridian_api() {
     ] );
 }
 
+
+/**
+ * Retrieve all observing locations.
+ *
+ * @return WP_REST_Response|WP_Error
+ */
+function eas_get_locations() {
+
+    global $wpdb;
+
+    $table = 'astro_locations';
+
+    $results = $wpdb->get_results(
+        "SELECT
+            id,
+            name,
+            latitude,
+            longitude,
+            elevation
+         FROM `{$table}`
+         ORDER BY name ASC",
+        ARRAY_A
+    );
+
+    if ( ! empty( $wpdb->last_error ) ) {
+        return new WP_Error(
+            'locations_database_error',
+            'Could not retrieve observing locations.',
+            [ 'status' => 500 ]
+        );
+    }
+
+    return rest_ensure_response( $results );
+}
+
+
+/**
+ * Calculate rise, set and meridian times for a selected location.
+ *
+ * @param WP_REST_Request $request REST request.
+ * @return WP_REST_Response|WP_Error
+ */
 function eas_get_risesetmeridian( WP_REST_Request $request ) {
 
-    $latitude    = (float) $request->get_param( 'latitude' );
-    $longitude   = (float) $request->get_param( 'longitude' );
-    $height      = (float) $request->get_param( 'height' );
-    $body        = strtolower( sanitize_text_field( $request->get_param( 'body' ) ) );
-    $start_date  = sanitize_text_field( $request->get_param( 'start_date' ) );
-    $end_date    = sanitize_text_field( $request->get_param( 'end_date' ) );
+    global $wpdb;
+
+    $location_id = absint( $request->get_param( 'location_id' ) );
+
+    $body        = strtolower(
+        sanitize_text_field( $request->get_param( 'body' ) )
+    );
+
+    $start_date  = sanitize_text_field(
+        $request->get_param( 'start_date' )
+    );
+
+    $end_date    = sanitize_text_field(
+        $request->get_param( 'end_date' )
+    );
+
     $pressure    = (float) $request->get_param( 'pressure' );
     $temperature = (float) $request->get_param( 'temperature' );
+
+    // Retrieve selected location from the database.
+    $location = $wpdb->get_row(
+        $wpdb->prepare(
+            "SELECT
+                id,
+                name,
+                latitude,
+                longitude,
+                elevation
+             FROM `astro_locations`
+             WHERE id = %d",
+            $location_id
+        ),
+        ARRAY_A
+    );
+
+    if ( ! empty( $wpdb->last_error ) ) {
+        return new WP_Error(
+            'locations_database_error',
+            'Could not retrieve selected location.',
+            [ 'status' => 500 ]
+        );
+    }
+
+    if ( ! $location ) {
+        return new WP_Error(
+            'invalid_location',
+            'Selected observing location does not exist.',
+            [ 'status' => 400 ]
+        );
+    }
+
+    // Get coordinates from the database.
+    $latitude  = (float) $location['latitude'];
+    $longitude = (float) $location['longitude'];
+
+    // Database elevation is in metres.
+    // Python calculation expects kilometres.
+    $height = $location['elevation'] !== null
+        ? (float) $location['elevation'] / 1000
+        : 0.035;
 
     // Validate coordinates.
     if (
@@ -71,12 +172,12 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
     ) {
         return new WP_Error(
             'invalid_coordinates',
-            'Invalid latitude or longitude.',
+            'Invalid location coordinates.',
             [ 'status' => 400 ]
         );
     }
 
-    // Validate body.
+    // Validate celestial body.
     $allowed_bodies = [
         'sun',
         'moon',
@@ -115,7 +216,7 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
         );
     }
 
-    // Python executable. Same Python installation as the working API.
+    // Python executable.
     $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
 
     // Python calculation script.
@@ -181,7 +282,6 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
     $exit_code = proc_close( $process );
 
     if ( $exit_code !== 0 ) {
-
         return new WP_Error(
             'risesetmeridian_calculation_failed',
             'Python execution failed.',
@@ -196,9 +296,13 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
 
     $results = json_decode( $output, true );
 
-    if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $results ) ) {
-
-        error_log( 'Invalid rise/set/meridian JSON output: ' . $output );
+    if (
+        JSON_ERROR_NONE !== json_last_error() ||
+        ! is_array( $results )
+    ) {
+        error_log(
+            'Invalid rise/set/meridian JSON output: ' . $output
+        );
 
         return new WP_Error(
             'invalid_python_output',
