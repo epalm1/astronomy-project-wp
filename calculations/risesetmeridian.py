@@ -137,6 +137,46 @@ def body_altitude(et, body, location, P=101, T=10):
     return refract_h(geometric_altitude, P, T)
 
 
+def body_position(et, body, location, P=101, T=10):
+    """
+    Arvutab taevakeha asimuudi ja näiva kõrguse
+    meridiaaniületuse hetkel.
+    """
+
+    (distance, azm, elev, _, _, _), _ = azlcpo(
+        'ELLIPSOID',
+        body,
+        et,
+        'CN+S',
+        False,
+        True,
+        location,
+        'EARTH',
+        'IAU_EARTH'
+    )
+
+    # Asimuut kraadides: 0=põhi, 90=ida,
+    # 180=lõuna, 270=lääs
+    azimuth = (azm * dpr()) % 360
+
+    # Päikese ja Kuu ülemise serva kõrgus
+    if body in ('SUN', 'MOON'):
+        radius = bodvrd(body, 'RADII', 3)[1][0]
+        angular_radius = asin(radius / distance)
+    else:
+        angular_radius = 0.0
+
+    geometric_altitude = elev + angular_radius
+
+    apparent_altitude = refract_h(
+        geometric_altitude, P, T
+    )
+
+    return {
+        'azimuth': round(azimuth),
+        'altitude': round(apparent_altitude * dpr())
+    }
+
 # -------------------------
 # 6. Nullpunkti leidmine
 # -------------------------
@@ -362,11 +402,21 @@ def calculate_events(
             et_start, body_name, location, P, T
         )
 
+        meridian_position = body_position(
+        meridian,
+        body_name,
+        location,
+        P,
+        T
+        )
+
         results.append({
-            'date': current_date.isoformat(),
-            'rise': [format_time(t) for t in rises],
-            'meridian': format_time(meridian),
-            'set': [format_time(t) for t in sets]
+        'date': current_date.isoformat(),
+        'rise': [format_time(t) for t in rises],
+        'meridian': format_time(meridian),
+        'meridian_azimuth': meridian_position['azimuth'],
+        'meridian_altitude': meridian_position['altitude'],
+        'set': [format_time(t) for t in sets]
         })
 
         current_date += timedelta(days=1)

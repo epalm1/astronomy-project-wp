@@ -13,6 +13,7 @@ const BODY_OPTIONS = [
   { value: 'neptune', label: 'Neptuun' },
 ];
 
+
 // Kuupäev kohalikus ajavööndis YYYY-MM-DD kujul.
 function getLocalDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -22,6 +23,7 @@ function getLocalDateString(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+
 // Kuupäeva nihutamine UTC alusel, vältimaks DST probleeme.
 function shiftDate(dateString, delta) {
   const date = new Date(`${dateString}T00:00:00Z`);
@@ -29,6 +31,7 @@ function shiftDate(dateString, delta) {
 
   return date.toISOString().slice(0, 10);
 }
+
 
 // Kuupäeva vormindamine eestikeelselt.
 function formatDate(dateString) {
@@ -49,6 +52,7 @@ function formatDate(dateString) {
     day: '2-digit',
   }).format(date);
 }
+
 
 // UTC ajatemplist kellaaja vormindamine valitud ajavööndis.
 function formatEventTime(utcTime, timezone) {
@@ -77,6 +81,7 @@ function formatEventTime(utcTime, timezone) {
   }).format(date);
 }
 
+
 // Mitme tõusu või loojangu vormindamine.
 function formatEventList(events, timezone) {
   if (!Array.isArray(events) || events.length === 0) {
@@ -87,6 +92,7 @@ function formatEventList(events, timezone) {
     .map((event) => formatEventTime(event, timezone))
     .join(', ');
 }
+
 
 // API vastuse normaliseerimine tabeli jaoks.
 function normalizeRecord(item, index, timezone) {
@@ -100,18 +106,24 @@ function normalizeRecord(item, index, timezone) {
     rise: formatEventList(rise, timezone),
     meridian: formatEventTime(meridian, timezone),
     set: formatEventList(set, timezone),
+    azimuth: item.meridian_azimuth != null
+      ? `${item.meridian_azimuth}`
+      : '-',
+    altitude: item.meridian_altitude != null
+      ? `${item.meridian_altitude}`
+      : '-',
   };
 }
+
 
 export default function TousudLoojangudMeridiaan({
   initialBody = 'sun',
   initialStartDate = getLocalDateString(),
   initialEndDate = getLocalDateString(),
   initialTz = 'loc',
-  initialLatitude = 58.38,
-  initialLongitude = 26.73,
-  initialHeight = 35,
+  initialLocationId = 16,
 }) {
+
   const [body, setBody] = useState(initialBody);
 
   const [startDate, setStartDate] = useState(initialStartDate);
@@ -119,10 +131,16 @@ export default function TousudLoojangudMeridiaan({
 
   const [tz, setTz] = useState(initialTz);
 
-  const [latitude, setLatitude] = useState(String(initialLatitude));
-  const [longitude, setLongitude] = useState(String(initialLongitude));
-  const [height, setHeight] = useState(String(initialHeight));
+  // Vaatluskohtade andmed.
+  const [locations, setLocations] = useState([]);
+  const [locationId, setLocationId] = useState(
+    String(initialLocationId)
+  );
 
+  const [locationsLoading, setLocationsLoading] = useState(true);
+  const [locationsError, setLocationsError] = useState('');
+
+  // Tulemuste olek.
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -132,6 +150,70 @@ export default function TousudLoojangudMeridiaan({
       ? 'UTC'
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+
+  // Laeme vaatluskohad andmebaasist.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchLocations() {
+      setLocationsLoading(true);
+      setLocationsError('');
+
+      try {
+        const response = await fetch(
+          '/wp-json/eas/v1/locations',
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Vaatluskohtade laadimine ebaõnnestus (${response.status})`
+          );
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error('Vaatluskohti ei leitud.');
+        }
+
+        setLocations(data);
+
+        // Säilitame algse asukoha, kui see andmebaasis eksisteerib.
+        const initialExists = data.some(
+          (location) =>
+            String(location.id) === String(initialLocationId)
+        );
+
+        // Kui algset asukohta ei leita, valime esimese olemasoleva.
+        if (!initialExists) {
+          setLocationId(String(data[0].id));
+        }
+
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setLocationsError(
+            err.message || 'Vaatluskohtade laadimine ebaõnnestus.'
+          );
+          setLocations([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLocationsLoading(false);
+        }
+      }
+    }
+
+    fetchLocations();
+
+    return () => controller.abort();
+
+  }, [initialLocationId]);
+
+
+  // Laeme tõusu, meridiaani ja loojangu andmed.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -140,9 +222,7 @@ export default function TousudLoojangudMeridiaan({
       setError('');
 
       const params = new URLSearchParams({
-        latitude: String(latitude),
-        longitude: String(longitude),
-        height: String(Number(height) / 1000),
+        location_id: String(locationId),
         body,
         start_date: startDate,
         end_date: endDate,
@@ -181,9 +261,12 @@ export default function TousudLoojangudMeridiaan({
         }
 
         setRecords(data);
+
       } catch (err) {
         if (err.name !== 'AbortError') {
-          setError(err.message || 'Andmete laadimine ebaõnnestus.');
+          setError(
+            err.message || 'Andmete laadimine ebaõnnestus.'
+          );
           setRecords([]);
         }
       } finally {
@@ -193,39 +276,43 @@ export default function TousudLoojangudMeridiaan({
       }
     }
 
+
     // Kontroll enne päringu tegemist.
     if (
+      locationsLoading ||
+      locations.length === 0 ||
+      !locationId ||
       !startDate ||
       !endDate ||
-      startDate > endDate ||
-      latitude === '' ||
-      longitude === '' ||
-      height === ''
+      startDate > endDate
     ) {
       setRecords([]);
       setLoading(false);
-      return;
+
+      return () => controller.abort();
     }
 
     fetchEvents();
 
     return () => controller.abort();
+
   }, [
     body,
     startDate,
     endDate,
-    tz,
     displayTimezone,
-    latitude,
-    longitude,
-    height,
+    locationId,
+    locations,
+    locationsLoading,
   ]);
+
 
   // Nihutab kuupäevavahemikku.
   function shiftDates(delta) {
     setStartDate((prev) => shiftDate(prev, delta));
     setEndDate((prev) => shiftDate(prev, delta));
   }
+
 
   // Alguskuupäeva muutmine.
   function handleStartDateChange(e) {
@@ -242,6 +329,7 @@ export default function TousudLoojangudMeridiaan({
     }
   }
 
+
   // Lõppkuupäeva muutmine.
   function handleEndDateChange(e) {
     const next = e.target.value;
@@ -257,9 +345,12 @@ export default function TousudLoojangudMeridiaan({
     }
   }
 
+
+  // Tabeli read.
   const tableRows = records.map((item, index) =>
     normalizeRecord(item, index, displayTimezone)
   );
+
 
   return (
     <div className="eas-risesetmeridian">
@@ -278,8 +369,12 @@ export default function TousudLoojangudMeridiaan({
         </button>
 
         <div className="eas-risesetmeridian__dates">
+
           <label className="eas-risesetmeridian__date-control">
-            <span className="eas-risesetmeridian__label">Alates:</span>
+            <span className="eas-risesetmeridian__label">
+              Alates:
+            </span>
+
             <input
               type="date"
               className="eas-risesetmeridian__input"
@@ -290,7 +385,10 @@ export default function TousudLoojangudMeridiaan({
           </label>
 
           <label className="eas-risesetmeridian__date-control">
-            <span className="eas-risesetmeridian__label">Kuni:</span>
+            <span className="eas-risesetmeridian__label">
+              Kuni:
+            </span>
+
             <input
               type="date"
               className="eas-risesetmeridian__input"
@@ -299,6 +397,7 @@ export default function TousudLoojangudMeridiaan({
               aria-label="Lõppkuupäev"
             />
           </label>
+
         </div>
 
         <button
@@ -318,6 +417,7 @@ export default function TousudLoojangudMeridiaan({
           aria-label="Tänane päev"
           onClick={() => {
             const today = getLocalDateString();
+
             setStartDate(today);
             setEndDate(today);
           }}
@@ -326,7 +426,10 @@ export default function TousudLoojangudMeridiaan({
         </button>
 
         <label className="eas-risesetmeridian__tz">
-          <span className="eas-risesetmeridian__label">Kellaaeg:</span>
+          <span className="eas-risesetmeridian__label">
+            Kellaaeg:
+          </span>
+
           <select
             className="eas-risesetmeridian__select"
             value={tz}
@@ -336,63 +439,82 @@ export default function TousudLoojangudMeridiaan({
             <option value="utc">UTC</option>
           </select>
         </label>
+
       </div>
 
-      {/* Astronoomilise objekti valik */}
+
+      {/* Astronoomilise objekti ja vaatluskoha valik */}
       <div className="eas-risesetmeridian__settings">
 
         <label className="eas-risesetmeridian__field">
-          <span className="eas-risesetmeridian__label">Taevakeha:</span>
+          <span className="eas-risesetmeridian__label">
+            Taevakeha:
+          </span>
+
           <select
             className="eas-risesetmeridian__select"
             value={body}
             onChange={(e) => setBody(e.target.value)}
           >
             {BODY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
+              <option
+                key={option.value}
+                value={option.value}
+              >
                 {option.label}
               </option>
             ))}
           </select>
         </label>
 
-        <label className="eas-risesetmeridian__field">
-          <span className="eas-risesetmeridian__label">Laius (°):</span>
-          <input
-            type="number"
-            step="any"
-            className="eas-risesetmeridian__input"
-            value={latitude}
-            onChange={(e) => setLatitude(e.target.value)}
-            aria-label="Geograafiline laius"
-          />
-        </label>
 
+        {/* Vaatluskoha valik andmebaasist */}
         <label className="eas-risesetmeridian__field">
-          <span className="eas-risesetmeridian__label">Pikkus (°):</span>
-          <input
-            type="number"
-            step="any"
-            className="eas-risesetmeridian__input"
-            value={longitude}
-            onChange={(e) => setLongitude(e.target.value)}
-            aria-label="Geograafiline pikkus"
-          />
-        </label>
+          <span className="eas-risesetmeridian__label">
+            Vaatluskoht:
+          </span>
 
-        <label className="eas-risesetmeridian__field">
-          <span className="eas-risesetmeridian__label">Kõrgus (m):</span>
-          <input
-            type="number"
-            step="any"
-            className="eas-risesetmeridian__input"
-            value={height}
-            onChange={(e) => setHeight(e.target.value)}
-            aria-label="Vaatleja kõrgus merepinnast meetrites"
-          />
+          <select
+            className="eas-risesetmeridian__select"
+            value={locationId}
+            onChange={(e) => setLocationId(e.target.value)}
+            disabled={
+              locationsLoading ||
+              locations.length === 0
+            }
+          >
+
+            {locationsLoading && (
+              <option value="">
+                Laadin vaatluskohti...
+              </option>
+            )}
+
+            {!locationsLoading && locations.map((location) => (
+              <option
+                key={location.id}
+                value={String(location.id)}
+              >
+                {location.name}
+              </option>
+            ))}
+
+          </select>
         </label>
 
       </div>
+
+
+      {/* Vaatluskohtade laadimise veateade */}
+      {locationsError && (
+        <p
+          className="eas-risesetmeridian__error"
+          role="alert"
+        >
+          {locationsError}
+        </p>
+      )}
+
 
       {/* Laadimise ja vea olek */}
       {loading && (
@@ -402,38 +524,58 @@ export default function TousudLoojangudMeridiaan({
       )}
 
       {error && (
-        <p className="eas-risesetmeridian__error" role="alert">
+        <p
+          className="eas-risesetmeridian__error"
+          role="alert"
+        >
           Andmete laadimine ebaõnnestus: {error}
         </p>
       )}
 
+
       {/* Tabel */}
       <div className="eas-risesetmeridian__table-wrap">
+
         <table className="eas-risesetmeridian__table">
+
           <thead>
             <tr>
               <th className="eas-risesetmeridian__th">
                 Kuupäev
               </th>
+
               <th className="eas-risesetmeridian__th">
                 Tõus
               </th>
+
               <th className="eas-risesetmeridian__th">
                 Meridiaan
               </th>
+
               <th className="eas-risesetmeridian__th">
                 Loojang
+              </th>
+              <th className="eas-risesetmeridian__th">
+                Asimuut (kraadid)
+              </th>
+
+              <th className="eas-risesetmeridian__th">
+                Meridiaani nurkkõrgus (kraadid)
               </th>
             </tr>
           </thead>
 
+
           <tbody>
+
             {tableRows.length > 0 ? (
+
               tableRows.map((row) => (
                 <tr
                   key={row.id}
                   className="eas-risesetmeridian__row"
                 >
+
                   <th className="eas-risesetmeridian__date">
                     <span className="datefield_normal">
                       {row.date}
@@ -457,23 +599,46 @@ export default function TousudLoojangudMeridiaan({
                       {row.set}
                     </span>
                   </td>
+                  <td className="eas-risesetmeridian__cell">
+                    <span className="timefield_normal">
+                      {row.azimuth}
+                    </span>
+                  </td>
+
+                  <td className="eas-risesetmeridian__cell">
+                    <span className="timefield_normal">
+                      {row.altitude}
+                    </span>
+                  </td>
+
                 </tr>
               ))
+
             ) : (
-              !loading && (
+
+              !loading &&
+              !locationsLoading &&
+              !locationsError && (
+
                 <tr className="eas-risesetmeridian__row">
                   <td
-                    colSpan="4"
+                    colSpan="6"
                     className="eas-risesetmeridian__cell"
                   >
                     Valitud ajavahemikus andmeid ei leitud.
                   </td>
                 </tr>
+
               )
+
             )}
+
           </tbody>
+
         </table>
+
       </div>
+
     </div>
   );
 }
