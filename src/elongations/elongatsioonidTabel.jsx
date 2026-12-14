@@ -59,17 +59,13 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-// LISATUD: vormindab elongatsiooni nurga (nt "18,5°" või säilitab teksti, kui on juba vormindatud)
+// LISATUD: vormindab elongatsiooni nurga (nt "18,5" või säilitab teksti, kui on juba vormindatud)
 function formatElongationValue(rawValue) {
   if (rawValue === null || rawValue === undefined || rawValue === '') {
     return '-';
   }
 
   const str = String(rawValue).trim();
-  if (str.includes('°')) {
-    return str;
-  }
-
   const num = Number(str.replace(',', '.'));
   if (!Number.isNaN(num)) {
     return `${String(num).replace('.', ',')}`;
