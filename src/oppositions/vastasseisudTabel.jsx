@@ -72,13 +72,9 @@ function formatPhaseAngle(rawAngle) {
   }
 
   const str = String(rawAngle).trim();
-  if (str.includes('°')) {
-    return str;
-  }
-
   const num = Number(str.replace(',', '.'));
   if (!Number.isNaN(num)) {
-    return `${String(num).replace('.', ',')}°`;
+    return `${num.toFixed(1).replace('.', ',')}`;
   }
 
   return str;
@@ -91,13 +87,9 @@ function formatMagnitude(rawMag) {
   }
 
   const str = String(rawMag).trim();
-  if (str.toLowerCase().includes('mag')) {
-    return str;
-  }
-
   const num = Number(str.replace(',', '.'));
   if (!Number.isNaN(num)) {
-    return `${String(num).replace('.', ',')} mag`;
+    return `${num.toFixed(1).replace('.', ',')}`;
   }
 
   return str;
@@ -335,8 +327,8 @@ export default function VastasseisudTable({
                 Planeet
               </th>
               <th className="eas-vastasseisud__th">Aeg</th>
-              <th className="eas-vastasseisud__th">Faasinurk</th>
-              <th className="eas-vastasseisud__th">Heledus</th>
+              <th className="eas-vastasseisud__th">Faasinurk (kraadid)</th>
+              <th className="eas-vastasseisud__th">Heledus (mag)</th>
             </tr>
           </thead>
 
