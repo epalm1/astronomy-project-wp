@@ -92,6 +92,7 @@ $sql = $wpdb->prepare(
     "SELECT
         id,
         type,
+        lunar_eclipse_type,
         `start`,
         `peak`,
         `end`,
@@ -134,6 +135,9 @@ $sql = $wpdb->prepare(
         $row['type']              = (int) $row['type'];
         $row['observable_in_est'] = (int) $row['observable_in_est'];
         $row['duration_seconds']  = (int) $duration_seconds;
+        $row['lunar_eclipse_type'] = $row['lunar_eclipse_type'] !== null
+            ? (string) $row['lunar_eclipse_type']
+            : null;
 
         // Eclipse type labels.
         // ASSUMPTION: 0 = Solar, 1 = Lunar.

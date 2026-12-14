@@ -89,15 +89,24 @@ function normalizeEclipseRecord(item, index, timezone) {
     ? 'Jah'
     : 'Ei';
 
-  return {
+  const lunarTypeMap = {
+    penumbral: 'Poolvarjuline',
+    partial: 'Osaline',
+    total: 'Täielik',
+  };
+
+  const eclipseSubtype =
+    lunarTypeMap[String(item.lunar_eclipse_type || '').toLowerCase()] || '-';
+
+ return {
     id: item.id ?? `eclipse-${index}`,
     eclipseType,
+    eclipseSubtype,
     start: startFormatted,
     peak: peakFormatted,
     end: endFormatted,
     duration,
     location,
-    //percent: '-',
   };
   
 }
@@ -317,9 +326,8 @@ export default function VarjutusedTable({
         <table className="eas-varjutused__table">
           <thead>
             <tr>
-              <th className="eas-varjutused__th eas-varjutused__th--planet">
-                Varjutuse tüüp
-              </th>
+              <th className="eas-varjutused__th eas-varjutused__th--planet"> Varjutus</th>
+              <th className="eas-varjutused__th">Tüüp</th>
               <th className="eas-varjutused__th">Algus</th>
               <th className="eas-varjutused__th">Tipp</th>
               <th className="eas-varjutused__th">Lõpp</th>
@@ -335,6 +343,10 @@ export default function VarjutusedTable({
                   <th className="eas-varjutused__planet">
                     {row.eclipseType}
                   </th>
+
+                  <td className="eas-varjutused__cell">
+                    <span className="datefield_normal">{row.eclipseSubtype}</span>
+                  </td>
 
                   <td className="eas-varjutused__cell">
                     <span className="datefield_normal">{row.start.date}</span>{' '}
@@ -371,7 +383,7 @@ export default function VarjutusedTable({
               // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="7" kõigi veergude ulatuses)
               !loading && (
                 <tr className="eas-varjutused__row">
-                  <td colSpan="6" className="eas-varjutused__cell">
+                  <td colSpan="7" className="eas-varjutused__cell">
                     Valitud ajavahemikus varjutusi ei leitud.
                   </td>
                 </tr>

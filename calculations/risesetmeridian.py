@@ -173,8 +173,8 @@ def body_position(et, body, location, P=101, T=10):
     )
 
     return {
-        'azimuth': round(azimuth),
-        'altitude': round(apparent_altitude * dpr())
+        'azimuth': round(azimuth, 1),
+        'altitude': round(apparent_altitude * dpr(), 1)
     }
 
 # -------------------------
