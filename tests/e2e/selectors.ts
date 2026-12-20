@@ -1,6 +1,7 @@
 ﻿export const ROUTES = {
 	ephemerisPage: '/efemeriidid/apsiidid/',
 	eclipsesPage: '/efemeriidid/varjutused/',
+	oppositionsPage: '/efemeriidid/vastasseisud/',
 };
 
 export const SELECTORS = {
@@ -32,6 +33,22 @@ export const SELECTORS = {
 		errorAlert: '.eas-varjutused__error[role="alert"]',
 		table: '.eas-varjutused__table',
 		rows: '.eas-varjutused__table tbody tr',
+		dateFields: '.datefield_normal',
+		timeFields: '.timefield_normal',
+	},
+	vastasseisud: {
+		root: '.eas-vastasseisud',
+		startYearInput: 'input[aria-label="Algusaasta"]',
+		endYearInput: 'input[aria-label="Lõppaasta"]',
+		tzSelect: '.eas-vastasseisud__select',
+		back10Btn: 'button[aria-label="10 aastat tagasi"]',
+		back1Btn: 'button[aria-label="1 aasta tagasi"]',
+		forward1Btn: 'button[aria-label="1 aasta edasi"]',
+		forward10Btn: 'button[aria-label="10 aastat edasi"]',
+		loading: '.eas-vastasseisud__loading',
+		errorAlert: '.eas-vastasseisud__error[role="alert"]',
+		table: '.eas-vastasseisud__table',
+		rows: '.eas-vastasseisud__table tbody tr',
 		dateFields: '.datefield_normal',
 		timeFields: '.timefield_normal',
 	},
