@@ -1,6 +1,6 @@
 ﻿export const ROUTES = {
-	ephemerisPage: '/efemeriidid/apsiidid',
-	eclipsesPage: '/efemeriidid/varjutused',
+	ephemerisPage: '/efemeriidid/apsiidid/',
+	eclipsesPage: '/efemeriidid/varjutused/',
 };
 
 export const SELECTORS = {

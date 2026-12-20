@@ -191,5 +191,25 @@ return array(
 		'editorStyle' => 'file:./index.css',
 		'style' => 'file:./style-index.css',
 		'viewScript' => 'file:./view.js'
+	),
+	'risesetmeridian' => array(
+		'apiVersion' => 3,
+		'name' => 'create-block/risesetmeridian',
+		'version' => '0.1.0',
+		'title' => 'Tousud, meridiaan ja loojangud',
+		'category' => 'widgets',
+		'icon' => 'smiley',
+		'description' => 'Taevakehade tõusu, meridiaani ja loojangu aegade arvutamine',
+		'example' => array(
+			
+		),
+		'supports' => array(
+			'html' => false
+		),
+		'textdomain' => 'eas-extensions',
+		'editorScript' => 'file:./index.js',
+		'editorStyle' => 'file:./index.css',
+		'style' => 'file:./style-index.css',
+		'viewScript' => 'file:./view.js'
 	)
 );

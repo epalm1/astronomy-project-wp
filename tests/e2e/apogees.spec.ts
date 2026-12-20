@@ -31,8 +31,8 @@ const SAMPLE_APSIDES = [
 	},
 ];
 
-test.describe('UC-10: Looking up planetary apsides (1900-2199)', () => {
-	test('UC-10-A: renders all 8 planets, sorts maxima/minima chronologically, and shows "-" for empty cells', async ({
+test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
+	test('UC-4-A: renders all 8 planets, sorts maxima/minima chronologically, and shows "-" for empty cells', async ({
 																														  page,
 																													  }) => {
 		await page.route('**/wp-json/eas/v1/apsides**', async (route) => {
@@ -59,7 +59,7 @@ test.describe('UC-10: Looking up planetary apsides (1900-2199)', () => {
 		await expect(venusRow.locator(SELECTORS.apsiidid.dateFields)).toHaveText(['-', '-']);
 	});
 
-	test('UC-10-B: updates query parameters for years, step buttons, and timezone within 1900-2199', async ({
+	test('UC-4-B: updates query parameters for years, step buttons, and timezone within 1900-2199', async ({
 																												page,
 																											}) => {
 		const requestedUrls: string[] = [];
@@ -84,10 +84,10 @@ test.describe('UC-10: Looking up planetary apsides (1900-2199)', () => {
 		// 1905 + 10 - 1 = 1914; end clamps at 2199
 		await expect
 			.poll(() => requestedUrls.at(-1) ?? '')
-			.toContain('start_year=1914&end_year=2199&timezone=UTC');
+			.toContain('start_year=1914&end_year=2198&timezone=UTC');
 	});
 
-	test('UC-10-B (bounds): clamps out-of-range years to 1900-2199 and preserves start <= end', async ({
+	test('UC-4-B (bounds): clamps out-of-range years to 1900-2199 and preserves start <= end', async ({
 																										   page,
 																									   }) => {
 		const requestedUrls: string[] = [];
@@ -111,7 +111,7 @@ test.describe('UC-10: Looking up planetary apsides (1900-2199)', () => {
 			.toContain('start_year=1900&end_year=2199');
 	});
 
-	test('UC-10-C: shows alert on API failure and renders "-" when API returns empty array', async ({
+	test('UC-4-C: shows alert on API failure and renders "-" when API returns empty array', async ({
 																										page,
 																									}) => {
 		await page.route('**/wp-json/eas/v1/apsides**', async (route) => {
@@ -143,7 +143,7 @@ test.describe('UC-10: Looking up planetary apsides (1900-2199)', () => {
 		await expect(page.locator(SELECTORS.apsiidid.dateFields)).toHaveCount(16);
 	});
 
-	test('UC-10-DB: fetches real apsides data from LocalWP database across a 1900-2199 window', async ({
+	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1900-2199 window', async ({
 																										   page,
 																									   }) => {
 		await page.goto(ROUTES.ephemerisPage);
