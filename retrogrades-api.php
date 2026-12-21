@@ -118,15 +118,16 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
 
     if ( $exit_code !== 0 ) {
 
+    error_log(
+        'Retrograde calculation failed. Exit code: ' . $exit_code .
+        ' | STDERR: ' . $error .
+        ' | STDOUT: ' . $output
+    );
+
     return new WP_Error(
         'retrograde_calculation_failed',
-        'Python execution failed.',
-        [
-            'status'    => 500,
-            'exit_code' => $exit_code,
-            'stderr'    => $error,
-            'stdout'    => $output,
-        ]
+        'Retrograde calculation failed.',
+        [ 'status' => 500 ]
     );
 }
 

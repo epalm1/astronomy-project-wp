@@ -44,12 +44,9 @@ KERNEL_FILES = [
     "pck00011.tpc",
     "naif0012.tls.pc",
     "eclip_date.tf",
-    "equat_date.tf",
-    "gse.tf",
-    "b1875.tf",
 ]
 
-MIN_YEAR = 1900
+MIN_YEAR = 1800
 MAX_YEAR = 2199
 
 # Sampling interval: 12 hours
