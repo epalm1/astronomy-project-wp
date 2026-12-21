@@ -4,6 +4,24 @@ import { useState, useEffect } from '@wordpress/element';
 const MIN_YEAR = 1800;
 const MAX_YEAR = 2200;
 
+// LISATUD: elongatsioonides esinevad siseplaneedid (võti = kanooniline nimi, silt = eestikeelne nimi)
+const PLANET_OPTIONS = [
+  { key: 'Mercury', label: 'Merkuur' },
+  { key: 'Venus', label: 'Veenus' },
+];
+
+const PLANET_NAMES_ET = {
+  Mercury: 'Merkuur',
+  Merkuur: 'Merkuur',
+  Venus: 'Veenus',
+  Veenus: 'Veenus',
+};
+
+const ESTONIAN_TO_KEY = {
+  merkuur: 'Mercury',
+  veenus: 'Venus',
+};
+
 // LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
   const num = Number(value);
@@ -13,6 +31,25 @@ function clamp(value, min, max) {
   }
 
   return Math.min(Math.max(num, min), max);
+}
+
+function normalizePlanetKey(rawPlanet) {
+  if (!rawPlanet) {
+    return '';
+  }
+
+  const trimmed = String(rawPlanet).trim();
+  const lower = trimmed.toLowerCase();
+
+  if (ESTONIAN_TO_KEY[lower]) {
+    return ESTONIAN_TO_KEY[lower];
+  }
+
+  const matchedOption = PLANET_OPTIONS.find(
+    (p) => p.key.toLowerCase() === lower
+  );
+
+  return matchedOption ? matchedOption.key : trimmed;
 }
 
 // Format a UTC timestamp into the selected timezone (nagu apsiididTabel.jsx-is).
@@ -76,12 +113,15 @@ function formatElongationValue(rawValue) {
 
 // LISATUD: normaliseerib elongatsioonide kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 function normalizeElongationRecord(item, index, timezone) {
-  const planet =
+  const originalPlanet =
     item.body_name ||
     item.planet_name ||
     item.planetName ||
     item.planet ||
     '-';
+
+  const planetKey = normalizePlanetKey(originalPlanet);
+  const planet = PLANET_NAMES_ET[originalPlanet] || originalPlanet;
 
   const formattedTime = formatEventTime(
     item.time || item.event_time || item.start_time || item.date,
@@ -100,7 +140,8 @@ function normalizeElongationRecord(item, index, timezone) {
   return {
     id:
       item.id ??
-      `${planet}-${formattedTime.date}-${formattedTime.time}-${index}`,
+      `${planetKey}-${formattedTime.date}-${formattedTime.time}-${index}`,
+    planetKey,
     planet,
     date: formattedTime.date,
     time: formattedTime.time,
@@ -113,6 +154,7 @@ export default function ElongatsioonidTable({
   initialStartYear = 2020,
   initialEndYear = 2026,
   initialTz = 'loc',
+  initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
 
@@ -121,6 +163,9 @@ export default function ElongatsioonidTable({
     clamp(initialEndYear, safeInitialStart, MAX_YEAR)
   );
   const [tz, setTz] = useState(initialTz);
+
+  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik elongatsioonide planeedid)
+  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -206,9 +251,34 @@ export default function ElongatsioonidTable({
     setEndYear(nextEnd);
   }
 
-  const tableRows = records.map((item, index) =>
+  // LISATUD: ühe planeedi sisse-/väljalülitamine
+  function handleTogglePlanet(planetKey) {
+    setSelectedPlanets((prev) =>
+      prev.includes(planetKey)
+        ? prev.filter((item) => item !== planetKey)
+        : [...prev, planetKey]
+    );
+  }
+
+  // LISATUD: kõik planeedid / valik tühjaks
+  function handleSelectAllPlanets() {
+    setSelectedPlanets(PLANET_OPTIONS.map((p) => p.key));
+  }
+
+  function handleClearPlanets() {
+    setSelectedPlanets([]);
+  }
+
+  const normalizedRows = records.map((item, index) =>
     normalizeElongationRecord(item, index, displayTimezone)
   );
+
+  // MUUDETUD: filtreerime read valitud planeetide järgi
+  const tableRows = normalizedRows.filter((row) =>
+    selectedPlanets.includes(row.planetKey)
+  );
+
+  const hasAnyPlanetSelected = selectedPlanets.length > 0;
 
   return (
     // MUUDETUD: ühtlustatud CSS klassinimed (.eas-elongatsioonid)
@@ -296,6 +366,54 @@ export default function ElongatsioonidTable({
         </button>
       </div>
 
+      {/* LISATUD: planeetide filtri riba */}
+      <div
+        className="eas-elongatsioonid__filters"
+        role="group"
+        aria-label="Planeetide filter"
+      >
+        <div className="eas-elongatsioonid__filters-items">
+          <span className="eas-elongatsioonid__label">Planeetide filter:</span>
+
+          {PLANET_OPTIONS.map((planet) => {
+            const checked = selectedPlanets.includes(planet.key);
+
+            return (
+              <label
+                key={planet.key}
+                className="eas-elongatsioonid__filter-item"
+              >
+                <input
+                  type="checkbox"
+                  className="eas-elongatsioonid__checkbox"
+                  checked={checked}
+                  onChange={() => handleTogglePlanet(planet.key)}
+                />
+                <span>{planet.label}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="eas-elongatsioonid__filters-actions">
+          <button
+            type="button"
+            className="eas-elongatsioonid__filter-btn"
+            onClick={handleSelectAllPlanets}
+          >
+            Kõik
+          </button>
+
+          <button
+            type="button"
+            className="eas-elongatsioonid__filter-btn"
+            onClick={handleClearPlanets}
+          >
+            Tühjenda
+          </button>
+        </div>
+      </div>
+
       {loading && (
         <p className="eas-elongatsioonid__loading">
           Andmete laadimine...
@@ -311,7 +429,7 @@ export default function ElongatsioonidTable({
       <div className="eas-elongatsioonid__table-wrap">
         <table className="eas-elongatsioonid__table">
           <thead>
-            {/* MUUDETUD: veerud Planeet, Aeg ja Elongatsioon */}
+            {/* MUUDETUD: veerud Planeet, Kuupäev ja Elongatsioon */}
             <tr>
               <th className="eas-elongatsioonid__th eas-elongatsioonid__th--planet">
                 Planeet
@@ -338,11 +456,13 @@ export default function ElongatsioonidTable({
                 </tr>
               ))
             ) : (
-              // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole
+              // LISATUD: teade juhuks, kui valitud vahemikus või filtris andmeid pole
               !loading && (
                 <tr className="eas-elongatsioonid__row">
                   <td colSpan="3" className="eas-elongatsioonid__cell">
-                    Valitud ajavahemikus elongatsioone ei leitud.
+                    {hasAnyPlanetSelected
+                      ? 'Valitud ajavahemikus elongatsioone ei leitud.'
+                      : 'Vali vähemalt üks planeet, et elongatsioone kuvada.'}
                   </td>
                 </tr>
               )

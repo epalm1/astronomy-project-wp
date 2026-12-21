@@ -2,7 +2,7 @@
   "apiVersion": 3,
   "name": "create-block/risesetmeridian",
   "version": "0.1.0",
-  "title": "Tousud, meridiaan ja loojangud",
+  "title": "Tõus, loojang ja meridiaaniületus",
   "category": "widgets",
   "icon": "smiley",
   "description": "Taevakehade tõusu, meridiaani ja loojangu aegade arvutamine",
