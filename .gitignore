@@ -31,6 +31,9 @@ node_modules/
 
 .gitignore
 
+#calculations
+calculations/kernels/
+
 test-results/
 playwright-report/
 blob-report/
