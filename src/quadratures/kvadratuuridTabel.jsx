@@ -1,7 +1,7 @@
 import { useState, useEffect } from '@wordpress/element';
 
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 const PLANET_NAMES_ET = {
   Mercury: 'Merkuur',
