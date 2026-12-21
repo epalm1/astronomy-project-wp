@@ -5,6 +5,45 @@ import { useState, useEffect } from '@wordpress/element';
 const MIN_YEAR = 1800;
 const MAX_YEAR = 2200;
 
+// LISATUD: retrograadis esinevad planeedid (võti = kanooniline nimi, silt = eestikeelne nimi)
+const PLANET_OPTIONS = [
+  { key: 'Mercury', label: 'Merkuur' },
+  { key: 'Venus', label: 'Veenus' },
+  { key: 'Mars', label: 'Marss' },
+  { key: 'Jupiter', label: 'Jupiter' },
+  { key: 'Saturn', label: 'Saturn' },
+  { key: 'Uranus', label: 'Uraan' },
+  { key: 'Neptune', label: 'Neptuun' },
+];
+
+const PLANET_NAMES_ET = {
+  Mercury: 'Merkuur',
+  Merkuur: 'Merkuur',
+  Venus: 'Veenus',
+  Veenus: 'Veenus',
+  Earth: 'Maa',
+  Maa: 'Maa',
+  Mars: 'Marss',
+  Marss: 'Marss',
+  Jupiter: 'Jupiter',
+  Saturn: 'Saturn',
+  Uranus: 'Uraan',
+  Uraan: 'Uraan',
+  Neptune: 'Neptuun',
+  Neptuun: 'Neptuun',
+};
+
+const ESTONIAN_TO_KEY = {
+  merkuur: 'Mercury',
+  veenus: 'Venus',
+  maa: 'Earth',
+  marss: 'Mars',
+  jupiter: 'Jupiter',
+  saturn: 'Saturn',
+  uraan: 'Uranus',
+  neptuun: 'Neptune',
+};
+
 // LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
   const num = Number(value);
@@ -14,6 +53,25 @@ function clamp(value, min, max) {
   }
 
   return Math.min(Math.max(num, min), max);
+}
+
+function normalizePlanetKey(rawPlanet) {
+  if (!rawPlanet) {
+    return '';
+  }
+
+  const trimmed = String(rawPlanet).trim();
+  const lower = trimmed.toLowerCase();
+
+  if (ESTONIAN_TO_KEY[lower]) {
+    return ESTONIAN_TO_KEY[lower];
+  }
+
+  const matchedOption = PLANET_OPTIONS.find(
+    (p) => p.key.toLowerCase() === lower
+  );
+
+  return matchedOption ? matchedOption.key : trimmed;
 }
 
 // MUUDETUD: asendasime vana toLocaleString() loogika formatEventTime() funktsiooniga,
@@ -97,12 +155,15 @@ function formatDuration(item, rawStart, rawEnd) {
 // MUUDETUD: normaliseerib retrograadide kirjed ning toetab algus- ja lõppkuupäeva välju,
 // et andmebaasi tiimikaaslasel oleks lihtne oma andmed külge haakida
 function normalizeRetrogradeRecord(item, index, timezone) {
-  const planet =
+  const originalPlanet =
     item.body_name ||
     item.planet_name ||
     item.planetName ||
     item.planet ||
     '-';
+
+  const planetKey = normalizePlanetKey(originalPlanet);
+  const planet = PLANET_NAMES_ET[originalPlanet] || originalPlanet;
 
   const rawStart =
     item.start_time ||
@@ -126,7 +187,8 @@ function normalizeRetrogradeRecord(item, index, timezone) {
   return {
     id:
       item.id ??
-      `${planet}-${formattedStart.date}-${formattedEnd.date}-${index}`,
+      `${planetKey}-${formattedStart.date}-${formattedEnd.date}-${index}`,
+    planetKey,
     planet,
     startDate: formattedStart.date,
     startTime: formattedStart.time,
@@ -141,6 +203,7 @@ export default function RetrograadidTable({
   initialStartYear = 2020,
   initialEndYear = 2026,
   initialTz = 'loc',
+  initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
 
@@ -150,6 +213,9 @@ export default function RetrograadidTable({
   );
   // MUUDETUD: 'local' asemel 'loc', et ajavööndi valik ühtiks ülejäänud tabelitega ('loc' / 'utc')
   const [tz, setTz] = useState(initialTz);
+
+  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik retrograadi planeedid)
+  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
 
   // MUUDETUD: 'data' -> 'records' ja error-i algväärtus tühjaks sõneks
   const [records, setRecords] = useState([]);
@@ -237,10 +303,34 @@ export default function RetrograadidTable({
     setEndYear(nextEnd);
   }
 
-  // MUUDETUD: ridade vormindamine normalizeRetrogradeRecord() abil
-  const tableRows = records.map((item, index) =>
+  // LISATUD: ühe planeedi sisse-/väljalülitamine
+  function handleTogglePlanet(planetKey) {
+    setSelectedPlanets((prev) =>
+      prev.includes(planetKey)
+        ? prev.filter((item) => item !== planetKey)
+        : [...prev, planetKey]
+    );
+  }
+
+  // LISATUD: kõik planeedid / valik tühjaks
+  function handleSelectAllPlanets() {
+    setSelectedPlanets(PLANET_OPTIONS.map((p) => p.key));
+  }
+
+  function handleClearPlanets() {
+    setSelectedPlanets([]);
+  }
+
+  // MUUDETUD: ridade vormindamine ja filtreerimine valitud planeetide järgi
+  const normalizedRows = records.map((item, index) =>
     normalizeRetrogradeRecord(item, index, displayTimezone)
   );
+
+  const tableRows = normalizedRows.filter((row) =>
+    selectedPlanets.includes(row.planetKey)
+  );
+
+  const hasAnyPlanetSelected = selectedPlanets.length > 0;
 
   return (
     // MUUDETUD: ühtlustatud CSS klassinimed (.eas-retrograadid)
@@ -329,6 +419,54 @@ export default function RetrograadidTable({
         </button>
       </div>
 
+      {/* LISATUD: planeetide filtri riba */}
+      <div
+        className="eas-retrograadid__filters"
+        role="group"
+        aria-label="Planeetide filter"
+      >
+        <div className="eas-retrograadid__filters-items">
+          <span className="eas-retrograadid__label">Planeetide filter:</span>
+
+          {PLANET_OPTIONS.map((planet) => {
+            const checked = selectedPlanets.includes(planet.key);
+
+            return (
+              <label
+                key={planet.key}
+                className="eas-retrograadid__filter-item"
+              >
+                <input
+                  type="checkbox"
+                  className="eas-retrograadid__checkbox"
+                  checked={checked}
+                  onChange={() => handleTogglePlanet(planet.key)}
+                />
+                <span>{planet.label}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="eas-retrograadid__filters-actions">
+          <button
+            type="button"
+            className="eas-retrograadid__filter-btn"
+            onClick={handleSelectAllPlanets}
+          >
+            Kõik
+          </button>
+
+          <button
+            type="button"
+            className="eas-retrograadid__filter-btn"
+            onClick={handleClearPlanets}
+          >
+            Tühjenda
+          </button>
+        </div>
+      </div>
+
       {loading && (
         <p className="eas-retrograadid__loading">
           Andmete laadimine...
@@ -346,7 +484,6 @@ export default function RetrograadidTable({
           <thead>
             <tr>
               <th className="eas-retrograadid__th eas-retrograadid__th--planet">Planeet</th>
-              {/* MUUDETUD: "Kuupäev" asendatud kahe veeruga: "Algus kuupäev" ja "Lõpp kuupäev" */}
               <th className="eas-retrograadid__th">Algus kuupäev</th>
               <th className="eas-retrograadid__th">Lõpp kuupäev</th>
               <th className="eas-retrograadid__th">Kestus</th>
@@ -378,11 +515,12 @@ export default function RetrograadidTable({
                 </tr>
               ))
             ) : (
-              // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="4" uue veergude arvu järgi)
               !loading && (
                 <tr className="eas-retrograadid__row">
                   <td colSpan="4" className="eas-retrograadid__cell">
-                    Valitud ajavahemikus retrograade ei leitud.
+                    {hasAnyPlanetSelected
+                      ? 'Valitud ajavahemikus retrograade ei leitud.'
+                      : 'Vali vähemalt üks planeet, et retrograade kuvada.'}
                   </td>
                 </tr>
               )
