@@ -37,3 +37,4 @@ blob-report/
 playwright/.cache/
 
 build/
+calculations/kernels/
