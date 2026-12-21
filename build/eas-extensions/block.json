@@ -3,7 +3,7 @@
   "apiVersion": 3,
   "name": "create-block/eas-extensions",
   "version": "0.1.0",
-  "title": "Eas Extensions",
+  "title": "Apsiidid",
   "category": "widgets",
   "icon": "smiley",
   "description": "Example block scaffolded with Create Block tool.",
