@@ -2,7 +2,7 @@
   "apiVersion": 3,
   "name": "create-block/elongations",
   "version": "0.1.0",
-  "title": "Elongations",
+  "title": "Elongatsioonid",
   "category": "widgets",
   "icon": "smiley",
   "description": "Displays planets' elongations",
