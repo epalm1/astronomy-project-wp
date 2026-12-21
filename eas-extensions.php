@@ -41,3 +41,4 @@ require_once __DIR__ . '/eclipses-api.php';
 require_once __DIR__ . '/retrogrades-api.php';
 require_once __DIR__ . '/elongations-api.php';
 require_once __DIR__ . '/risesetmeridian-api.php';
+require_once __DIR__ . '/conjunctions-api.php';
