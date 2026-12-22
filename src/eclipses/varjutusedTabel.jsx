@@ -1,8 +1,8 @@
 import { useState, useEffect } from '@wordpress/element';
 
 // LISATUD: aastate piirangud, et sisestatud väärtused püsiksid mõistlikus vahemikus
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 // LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {

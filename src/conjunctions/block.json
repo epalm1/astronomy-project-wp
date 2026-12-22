@@ -2,7 +2,7 @@
 	"apiVersion": 3,
 	"name": "create-block/conjunctions",
 	"version": "0.1.0",
-	"title": "Konjunkstioonid",
+	"title": "Ühendused",
 	"category": "widgets",
 	"icon": "smiley",
 	"description": "Displays planets' conjunctions",

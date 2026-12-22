@@ -282,17 +282,19 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
     $exit_code = proc_close( $process );
 
     if ( $exit_code !== 0 ) {
-        return new WP_Error(
-            'risesetmeridian_calculation_failed',
-            'Python execution failed.',
-            [
-                'status'    => 500,
-                'exit_code' => $exit_code,
-                'stderr'    => $error,
-                'stdout'    => $output,
-            ]
-        );
-    }
+
+    error_log(
+        'Rise/set/meridian calculation failed. Exit code: ' . $exit_code .
+        ' | STDERR: ' . $error .
+        ' | STDOUT: ' . $output
+    );
+
+    return new WP_Error(
+        'risesetmeridian_calculation_failed',
+        'Rise/set/meridian calculation failed.',
+        [ 'status' => 500 ]
+    );
+}
 
     $results = json_decode( $output, true );
 

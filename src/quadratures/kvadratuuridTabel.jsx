@@ -1,18 +1,46 @@
 import { useState, useEffect } from '@wordpress/element';
 
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
+
+// Kvadratuurides esinevad välisplaneedid (võti = API/kanooniline nimi, väärtus = eestikeelne silt)
+const PLANET_OPTIONS = [
+  { key: 'Mars', label: 'Marss' },
+  { key: 'Jupiter', label: 'Jupiter' },
+  { key: 'Saturn', label: 'Saturn' },
+  { key: 'Uranus', label: 'Uraan' },
+  { key: 'Neptune', label: 'Neptuun' },
+];
 
 const PLANET_NAMES_ET = {
   Mercury: 'Merkuur',
+  Merkuur: 'Merkuur',
   Venus: 'Veenus',
+  Veenus: 'Veenus',
   Earth: 'Maa',
+  Maa: 'Maa',
   Mars: 'Marss',
+  Marss: 'Marss',
   Jupiter: 'Jupiter',
   Saturn: 'Saturn',
   Uranus: 'Uraan',
+  Uraan: 'Uraan',
   Neptune: 'Neptuun',
+  Neptuun: 'Neptuun',
   Pluto: 'Pluuto',
+  Pluuto: 'Pluuto',
+};
+
+const ESTONIAN_TO_KEY = {
+  Merkuur: 'Mercury',
+  Veenus: 'Venus',
+  Maa: 'Earth',
+  Marss: 'Mars',
+  Jupiter: 'Jupiter',
+  Saturn: 'Saturn',
+  Uraan: 'Uranus',
+  Neptuun: 'Neptune',
+  Pluuto: 'Pluto',
 };
 
 function clamp(value, min, max) {
@@ -23,6 +51,15 @@ function clamp(value, min, max) {
   }
 
   return Math.min(Math.max(num, min), max);
+}
+
+function normalizePlanetKey(rawPlanet) {
+  if (!rawPlanet) {
+    return '';
+  }
+
+  const trimmed = String(rawPlanet).trim();
+  return ESTONIAN_TO_KEY[trimmed] || trimmed;
 }
 
 function formatEventTime(utcTime, timezone) {
@@ -68,25 +105,28 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-// LISATUD: normaliseerib API kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
-// (toetab nii vana camelCase kuju kui ka apsiidide API snake_case kuju)
+// Normaliseerib API kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 function normalizeQuadratureRecord(item, index, timezone) {
   const originalPlanet =
     item.planetName || item.planet_name || item.body_name || '-';
 
+  const planetKey = normalizePlanetKey(originalPlanet);
   const planet = PLANET_NAMES_ET[originalPlanet] || originalPlanet;
+
   const rawAngle = item.phaseAngle ?? item.phase_angle ?? item.angle ?? item.type ?? '-';
 
-const angle =
-  Number(rawAngle) === 90
-    ? 'ida'
-    : Number(rawAngle) === 270
-      ? 'lääne'
-      : rawAngle;
+  const angle =
+    Number(rawAngle) === 90
+      ? 'ida'
+      : Number(rawAngle) === 270
+        ? 'lääne'
+        : rawAngle;
+
   const formattedTime = formatEventTime(item.time || item.event_time, timezone);
 
   return {
-    id: item.id ?? `${planet}-${angle}-${index}`,
+    id: item.id ?? `${planetKey}-${angle}-${index}`,
+    planetKey,
     planet,
     angle,
     date: formattedTime.date,
@@ -98,6 +138,7 @@ export default function QuadraturesTable({
   initialStartYear = 2020,
   initialEndYear = 2026,
   initialTz = 'loc',
+  initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
 
@@ -107,6 +148,10 @@ export default function QuadraturesTable({
   );
 
   const [tz, setTz] = useState(initialTz);
+
+  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik kvadratuuride planeedid)
+  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
+
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -143,7 +188,6 @@ export default function QuadraturesTable({
 
         const data = await response.json();
 
-        // LISATUD: kontrollime, et server tagastaks massiivi (kaitseb vigase JSON-vastuse eest)
         if (!Array.isArray(data)) {
           throw new Error('Ootamatu API vastus.');
         }
@@ -176,7 +220,6 @@ export default function QuadraturesTable({
     setEndYear((prev) => prev + safeDelta);
   }
 
-  //eraldi käitlejad algus- ja lõppaasta muutmiseks koos clamp() kontrolliga
   function handleStartYearChange(e) {
     const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
     setStartYear(nextStart);
@@ -187,10 +230,34 @@ export default function QuadraturesTable({
     setEndYear(nextEnd);
   }
 
-  // MUUDETUD: vormindame read uue normalizeQuadratureRecord() funktsiooniga
-  const tableRows = records.map((item, index) =>
+  // LISATUD: ühe planeedi sisse-/väljalülitamine
+  function handleTogglePlanet(planetKey) {
+    setSelectedPlanets((prev) =>
+      prev.includes(planetKey)
+        ? prev.filter((item) => item !== planetKey)
+        : [...prev, planetKey]
+    );
+  }
+
+  // LISATUD: kõik planeedid / valik tühjaks
+  function handleSelectAllPlanets() {
+    setSelectedPlanets(PLANET_OPTIONS.map((p) => p.key));
+  }
+
+  function handleClearPlanets() {
+    setSelectedPlanets([]);
+  }
+
+  const normalizedRows = records.map((item, index) =>
     normalizeQuadratureRecord(item, index, displayTimezone)
   );
+
+  // MUUDETUD: filtreerime read valitud planeetide järgi
+  const tableRows = normalizedRows.filter((row) =>
+    selectedPlanets.includes(row.planetKey)
+  );
+
+  const hasAnyPlanetSelected = selectedPlanets.length > 0;
 
   return (
     <div className="eas-kvadratuurid">
@@ -277,6 +344,54 @@ export default function QuadraturesTable({
         </button>
       </div>
 
+      {/* LISATUD: planeetide filtri riba */}
+      <div
+  className="eas-kvadratuurid__filters"
+  role="group"
+  aria-label="Planeetide filter">
+
+  <div className="eas-kvadratuurid__filters-items">
+    <span className="eas-kvadratuurid__label">Planeetide filter:</span>
+
+    {PLANET_OPTIONS.map((planet) => {
+      const checked = selectedPlanets.includes(planet.key);
+
+      return (
+        <label
+          key={planet.key}
+          className="eas-kvadratuurid__filter-item"
+        >
+          <input
+            type="checkbox"
+            className="eas-kvadratuurid__checkbox"
+            checked={checked}
+            onChange={() => handleTogglePlanet(planet.key)}
+          />
+          <span>{planet.label}</span>
+        </label>
+      );
+    })}
+  </div>
+
+  <div className="eas-kvadratuurid__filters-actions">
+    <button
+      type="button"
+      className="eas-kvadratuurid__filter-btn"
+      onClick={handleSelectAllPlanets}
+    >
+      Kõik
+    </button>
+
+    <button
+      type="button"
+      className="eas-kvadratuurid__filter-btn"
+      onClick={handleClearPlanets}
+    >
+      Tühjenda
+    </button>
+  </div>
+</div>
+
       {loading && (
         <p className="eas-kvadratuurid__loading">
           Andmete laadimine...
@@ -316,11 +431,12 @@ export default function QuadraturesTable({
                 </tr>
               ))
             ) : (
-              // LISATUD: tühi olek juhuks, kui valitud aastate kohta pole andmeid või API pole veel ühendatud
               !loading && (
                 <tr className="eas-kvadratuurid__row">
                   <td colSpan="3" className="eas-kvadratuurid__cell">
-                    Valitud ajavahemikus kvadratuure ei leitud.
+                    {hasAnyPlanetSelected
+                      ? 'Valitud ajavahemikus kvadratuure ei leitud.'
+                      : 'Vali vähemalt üks planeet, et kvadratuure kuvada.'}
                   </td>
                 </tr>
               )

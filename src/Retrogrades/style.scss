@@ -2,6 +2,12 @@
   --textcolor: #888;
   --hovercolor: #00ccff88;
   --bgcolor: #00ccff22;
+  --buttoncolor: #00ccff22;
+  --buttontextcolor: #888;
+
+  [data-kenta-theme="dark"] & {
+  --buttontextcolor: #ffffff;
+  }
 
   font-family: 'Roboto', sans-serif;
   color: var(--textcolor);
@@ -186,4 +192,46 @@
   .heading_small {
     font-size: x-small;
   }
+
+  .eas-retrograadid__filters {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 28px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.eas-retrograadid__filters-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.eas-retrograadid__filter-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  white-space: nowrap;
+}
+
+.eas-retrograadid__filters-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.eas-retrograadid__filter-btn {
+  color: var(--buttontextcolor);
+  background-color: var(--buttoncolor);
+  border: none;
+}
+
 }

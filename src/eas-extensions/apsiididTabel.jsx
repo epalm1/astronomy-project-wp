@@ -1,7 +1,7 @@
 import { useState, useEffect } from '@wordpress/element';
 
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 const PLANETS = [
   { name: 'Marss', body: 'Mars' },
@@ -92,7 +92,6 @@ function getApsisData(records, planet, timezone) {
     .filter((record) => Number(record.type) === 0)
     .sort((a, b) => new Date(a.time) - new Date(b.time));
 
-  // hoiame kauguse eraldi maksimumide ja miinimumide kirjete juures
   return {
     maxima: maxima.map((event) => ({
       id: event.id,
@@ -111,6 +110,7 @@ export default function ApsiididTable({
   initialStartYear = 2000,
   initialEndYear = 2020,
   initialTz = 'loc',
+  initialSelectedPlanets = PLANETS.map((p) => p.body),
 }) {
   const safeInitialStart = clamp(
     initialStartYear,
@@ -119,24 +119,23 @@ export default function ApsiididTable({
   );
 
   const [startYear, setStartYear] = useState(safeInitialStart);
-
   const [endYear, setEndYear] = useState(
     clamp(initialEndYear, safeInitialStart, MAX_YEAR)
   );
-
   const [tz, setTz] = useState(initialTz);
+
+  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik planeedid)
+  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Use the browser's timezone when Local is selected.
   const displayTimezone =
     tz === 'utc'
       ? 'UTC'
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  // Fetch data whenever years or timezone change.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -207,6 +206,28 @@ export default function ApsiididTable({
     const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
     setEndYear(nextEnd);
   }
+
+  // LISATUD: ühe planeedi sisse-/väljalülitamine
+  function handleTogglePlanet(planetBody) {
+    setSelectedPlanets((prev) =>
+      prev.includes(planetBody)
+        ? prev.filter((item) => item !== planetBody)
+        : [...prev, planetBody]
+    );
+  }
+
+  // LISATUD: kõik planeedid / valik tühjaks
+  function handleSelectAllPlanets() {
+    setSelectedPlanets(PLANETS.map((p) => p.body));
+  }
+
+  function handleClearPlanets() {
+    setSelectedPlanets([]);
+  }
+
+  const visiblePlanets = PLANETS.filter((planet) =>
+    selectedPlanets.includes(planet.body)
+  );
 
   return (
     <div className="eas-apsiidid">
@@ -293,6 +314,54 @@ export default function ApsiididTable({
         </button>
       </div>
 
+      {/* LISATUD: planeetide filtri riba */}
+      <div
+        className="eas-apsiidid__filters"
+        role="group"
+        aria-label="Planeetide filter"
+      >
+        <div className="eas-apsiidid__filters-items">
+          <span className="eas-apsiidid__label">Planeetide filter:</span>
+
+          {PLANETS.map((planet) => {
+            const checked = selectedPlanets.includes(planet.body);
+
+            return (
+              <label
+                key={planet.body}
+                className="eas-apsiidid__filter-item"
+              >
+                <input
+                  type="checkbox"
+                  className="eas-apsiidid__checkbox"
+                  checked={checked}
+                  onChange={() => handleTogglePlanet(planet.body)}
+                />
+                <span>{planet.name}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="eas-apsiidid__filters-actions">
+          <button
+            type="button"
+            className="eas-apsiidid__filter-btn"
+            onClick={handleSelectAllPlanets}
+          >
+            Kõik
+          </button>
+
+          <button
+            type="button"
+            className="eas-apsiidid__filter-btn"
+            onClick={handleClearPlanets}
+          >
+            Tühjenda
+          </button>
+        </div>
+      </div>
+
       {loading && (
         <p className="eas-apsiidid__loading">
           Andmete laadimine...
@@ -318,102 +387,110 @@ export default function ApsiididTable({
           </thead>
 
           <tbody>
-            {PLANETS.map((planet) => {
-              const data = getApsisData(
-                records,
-                planet,
-                displayTimezone
-              );
+            {visiblePlanets.length > 0 ? (
+              visiblePlanets.map((planet) => {
+                const data = getApsisData(
+                  records,
+                  planet,
+                  displayTimezone
+                );
 
-              return (
-                <tr
-                  key={planet.body}
-                  className="eas-apsiidid__row"
-                >
-                  <th className="eas-apsiidid__planet">
-                    {planet.name}
-                  </th>
+                return (
+                  <tr
+                    key={planet.body}
+                    className="eas-apsiidid__row"
+                  >
+                    <th className="eas-apsiidid__planet">
+                      {planet.name}
+                    </th>
 
-                  {/* MAKSIMUM */}
-                  <td className="eas-apsiidid__cell">
-                    {data.maxima.length > 0 ? (
-                      data.maxima.map((event) => (
-                        <div
-                          key={event.id}
-                          className="eas-apsiidid__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.date}
-                          </span>{' '}
-                          <span className="timefield_normal">
-                            {event.time}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
+                    {/* MAKSIMUM */}
+                    <td className="eas-apsiidid__cell">
+                      {data.maxima.length > 0 ? (
+                        data.maxima.map((event) => (
+                          <div
+                            key={event.id}
+                            className="eas-apsiidid__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.date}
+                            </span>{' '}
+                            <span className="timefield_normal">
+                              {event.time}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
 
-                  {/* MAKSIMUM KAUGUS */}
-                  <td className="eas-apsiidid__cell">
-                    {data.maxima.length > 0 ? (
-                      data.maxima.map((event) => (
-                        <div
-                          key={`${event.id}-max-dist`}
-                          className="eas-apsiidid__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.distance}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
+                    {/* MAKSIMUM KAUGUS */}
+                    <td className="eas-apsiidid__cell">
+                      {data.maxima.length > 0 ? (
+                        data.maxima.map((event) => (
+                          <div
+                            key={`${event.id}-max-dist`}
+                            className="eas-apsiidid__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.distance}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
 
-                  {/* MIINIMUM */}
-                  <td className="eas-apsiidid__cell">
-                    {data.minima.length > 0 ? (
-                      data.minima.map((event) => (
-                        <div
-                          key={event.id}
-                          className="eas-apsiidid__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.date}
-                          </span>{' '}
-                          <span className="timefield_normal">
-                            {event.time}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
+                    {/* MIINIMUM */}
+                    <td className="eas-apsiidid__cell">
+                      {data.minima.length > 0 ? (
+                        data.minima.map((event) => (
+                          <div
+                            key={event.id}
+                            className="eas-apsiidid__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.date}
+                            </span>{' '}
+                            <span className="timefield_normal">
+                              {event.time}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
 
-                  {/* MIINIMUM KAUGUS */}
-                  <td className="eas-apsiidid__cell">
-                    {data.minima.length > 0 ? (
-                      data.minima.map((event) => (
-                        <div
-                          key={`${event.id}-min-dist`}
-                          className="eas-apsiidid__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.distance}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+                    {/* MIINIMUM KAUGUS */}
+                    <td className="eas-apsiidid__cell">
+                      {data.minima.length > 0 ? (
+                        data.minima.map((event) => (
+                          <div
+                            key={`${event.id}-min-dist`}
+                            className="eas-apsiidid__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.distance}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr className="eas-apsiidid__row">
+                <td colSpan="5" className="eas-apsiidid__cell">
+                  Vali vähemalt üks planeet, et apsiide kuvada.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

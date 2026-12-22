@@ -1,8 +1,8 @@
 import { useState, useEffect } from '@wordpress/element';
 
 // aastate piirangud
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 // abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
@@ -109,6 +109,7 @@ function normalizeConjunctionRecord(item, index, timezone) {
     startTime: formattedStart.time,
     endDate: formattedEnd.date,
     endTime: formattedEnd.time,
+    separation: item.separation ?? null,
   };
 }
 
@@ -320,8 +321,8 @@ export default function KonjunktsioonidTable({
               <th className="eas-konjunktsioonid__th eas-konjunktsioonid__th--planet">
                 Planeet 2
               </th>
-              <th className="eas-konjunktsioonid__th">Alguskuupäev</th>
-              <th className="eas-konjunktsioonid__th">Lõppkuupäev</th>
+              <th className="eas-konjunktsioonid__th">Aeg</th>
+              <th className="eas-konjunktsioonid__th">Nurkkaugus (°)</th>
             </tr>
           </thead>
 
@@ -329,24 +330,23 @@ export default function KonjunktsioonidTable({
             {tableRows.length > 0 ? (
               tableRows.map((row) => (
                 <tr key={row.id} className="eas-konjunktsioonid__row">
-                  <th className="eas-konjunktsioonid__planet">
-                    {row.planet1}
-                  </th>
-                  <td className="eas-konjunktsioonid__cell">
-                    {row.planet2}
-                  </td>
-                  <td className="eas-konjunktsioonid__cell">
-                    <span className="datefield_normal">{row.startDate}</span>{' '}
-                    {row.startTime && (
-                      <span className="timefield_normal">{row.startTime}</span>
-                    )}
-                  </td>
-                  <td className="eas-konjunktsioonid__cell">
-                    <span className="datefield_normal">{row.endDate}</span>{' '}
-                    {row.endTime && (
-                      <span className="timefield_normal">{row.endTime}</span>
-                    )}
-                  </td>
+                 <th className="eas-konjunktsioonid__planet">
+                  {row.planet1}
+                </th>
+                <td className="eas-konjunktsioonid__cell">
+                  {row.planet2}
+                </td>
+                <td className="eas-konjunktsioonid__cell">
+                  <span className="datefield_normal">{row.startDate}</span>{' '}
+                  {row.startTime && (
+                    <span className="timefield_normal">{row.startTime}</span>
+                  )}
+                </td>
+                <td className="eas-konjunktsioonid__cell">
+                  {row.separation != null
+                    ? Number(row.separation).toFixed(1)
+                    : '—'}
+                </td>
                 </tr>
               ))
             ) : (

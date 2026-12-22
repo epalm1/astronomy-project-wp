@@ -1,9 +1,9 @@
 import { useState, useEffect } from '@wordpress/element';
 
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
-//Vastasseisu planeedid
+// Vastasseisu planeedid (välisplaneedid)
 const PLANETS = [
   { name: 'Marss', body: 'Mars' },
   { name: 'Saturn', body: 'Saturn' },
@@ -30,7 +30,7 @@ function formatEventTime(utcTime, timezone) {
     };
   }
 
-  //tagab, et ilma 'Z' või '+' märgita ajatempel tõlgendatakse UTC-na
+  // tagab, et ilma 'Z' või '+' märgita ajatempel tõlgendatakse UTC-na
   const normalizedUtc =
     typeof utcTime === 'string' && !utcTime.endsWith('Z') && !utcTime.includes('+')
       ? `${utcTime}Z`
@@ -65,7 +65,7 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-//vormindab faasinurga (nt "0,3°" või tagastab "-" kui väärtus puudub)
+// vormindab faasinurga (nt "0,3" või tagastab "-" kui väärtus puudub)
 function formatPhaseAngle(rawAngle) {
   if (rawAngle === null || rawAngle === undefined || rawAngle === '') {
     return '-';
@@ -80,7 +80,7 @@ function formatPhaseAngle(rawAngle) {
   return str;
 }
 
-//vormindab heleduse (nt "0,2 mag" või tagastab "-" kui väärtus puudub)
+// vormindab heleduse (nt "0,2" või tagastab "-" kui väärtus puudub)
 function formatMagnitude(rawMag) {
   if (rawMag === null || rawMag === undefined || rawMag === '') {
     return '-';
@@ -95,8 +95,7 @@ function formatMagnitude(rawMag) {
   return str;
 }
 
-//koondab ühe planeedi vastasseisude kirjed ja normaliseerib väljad API vastusest
-
+// koondab ühe planeedi vastasseisude kirjed ja normaliseerib väljad API vastusest
 function getOppositionEvents(records, planet, timezone) {
   const planetBodyLower = planet.body.toLowerCase();
   const planetNameLower = planet.name.toLowerCase();
@@ -129,11 +128,11 @@ function getOppositionEvents(records, planet, timezone) {
     });
 }
 
-
 export default function VastasseisudTable({
   initialStartYear = 2020,
   initialEndYear = 2026,
   initialTz = 'loc',
+  initialSelectedPlanets = PLANETS.map((p) => p.body),
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
 
@@ -142,6 +141,9 @@ export default function VastasseisudTable({
     clamp(initialEndYear, safeInitialStart, MAX_YEAR)
   );
   const [tz, setTz] = useState(initialTz);
+
+  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik vastasseisu planeedid)
+  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -152,7 +154,7 @@ export default function VastasseisudTable({
       ? 'UTC'
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  //Fetch oppositions whenever years or timezone change.
+  // Fetch oppositions whenever years or timezone change.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -221,6 +223,28 @@ export default function VastasseisudTable({
     const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
     setEndYear(nextEnd);
   }
+
+  // LISATUD: ühe planeedi sisse-/väljalülitamine
+  function handleTogglePlanet(planetBody) {
+    setSelectedPlanets((prev) =>
+      prev.includes(planetBody)
+        ? prev.filter((item) => item !== planetBody)
+        : [...prev, planetBody]
+    );
+  }
+
+  // LISATUD: kõik planeedid / valik tühjaks
+  function handleSelectAllPlanets() {
+    setSelectedPlanets(PLANETS.map((p) => p.body));
+  }
+
+  function handleClearPlanets() {
+    setSelectedPlanets([]);
+  }
+
+  const visiblePlanets = PLANETS.filter((planet) =>
+    selectedPlanets.includes(planet.body)
+  );
 
   return (
     <div className="eas-vastasseisud">
@@ -307,6 +331,54 @@ export default function VastasseisudTable({
         </button>
       </div>
 
+      {/* LISATUD: planeetide filtri riba */}
+      <div
+        className="eas-vastasseisud__filters"
+        role="group"
+        aria-label="Planeetide filter"
+      >
+        <div className="eas-vastasseisud__filters-items">
+          <span className="eas-vastasseisud__label">Planeetide filter:</span>
+
+          {PLANETS.map((planet) => {
+            const checked = selectedPlanets.includes(planet.body);
+
+            return (
+              <label
+                key={planet.body}
+                className="eas-vastasseisud__filter-item"
+              >
+                <input
+                  type="checkbox"
+                  className="eas-vastasseisud__checkbox"
+                  checked={checked}
+                  onChange={() => handleTogglePlanet(planet.body)}
+                />
+                <span>{planet.name}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="eas-vastasseisud__filters-actions">
+          <button
+            type="button"
+            className="eas-vastasseisud__filter-btn"
+            onClick={handleSelectAllPlanets}
+          >
+            Kõik
+          </button>
+
+          <button
+            type="button"
+            className="eas-vastasseisud__filter-btn"
+            onClick={handleClearPlanets}
+          >
+            Tühjenda
+          </button>
+        </div>
+      </div>
+
       {loading && (
         <p className="eas-vastasseisud__loading">
           Andmete laadimine...
@@ -333,83 +405,91 @@ export default function VastasseisudTable({
           </thead>
 
           <tbody>
-            {PLANETS.map((planet) => {
-              const events = getOppositionEvents(
-                records,
-                planet,
-                displayTimezone
-              );
+            {visiblePlanets.length > 0 ? (
+              visiblePlanets.map((planet) => {
+                const events = getOppositionEvents(
+                  records,
+                  planet,
+                  displayTimezone
+                );
 
-              return (
-                <tr
-                  key={planet.body}
-                  className="eas-vastasseisud__row"
-                >
-                  <th className="eas-vastasseisud__planet">
-                    {planet.name}
-                  </th>
+                return (
+                  <tr
+                    key={planet.body}
+                    className="eas-vastasseisud__row"
+                  >
+                    <th className="eas-vastasseisud__planet">
+                      {planet.name}
+                    </th>
 
-                  {/* AEG */}
-                  <td className="eas-vastasseisud__cell">
-                    {events.length > 0 ? (
-                      events.map((event) => (
-                        <div
-                          key={`${event.id}-time`}
-                          className="eas-vastasseisud__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.date}
-                          </span>{' '}
-                          {event.time && (
-                            <span className="timefield_normal">
-                              {event.time}
+                    {/* AEG */}
+                    <td className="eas-vastasseisud__cell">
+                      {events.length > 0 ? (
+                        events.map((event) => (
+                          <div
+                            key={`${event.id}-time`}
+                            className="eas-vastasseisud__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.date}
+                            </span>{' '}
+                            {event.time && (
+                              <span className="timefield_normal">
+                                {event.time}
+                              </span>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
+
+                    {/* FAASINURK */}
+                    <td className="eas-vastasseisud__cell">
+                      {events.length > 0 ? (
+                        events.map((event) => (
+                          <div
+                            key={`${event.id}-angle`}
+                            className="eas-vastasseisud__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.angle}
                             </span>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
 
-                  {/* FAASINURK */}
-                  <td className="eas-vastasseisud__cell">
-                    {events.length > 0 ? (
-                      events.map((event) => (
-                        <div
-                          key={`${event.id}-angle`}
-                          className="eas-vastasseisud__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.angle}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
-
-                  {/* HELEDUS */}
-                  <td className="eas-vastasseisud__cell">
-                    {events.length > 0 ? (
-                      events.map((event) => (
-                        <div
-                          key={`${event.id}-mag`}
-                          className="eas-vastasseisud__event"
-                        >
-                          <span className="datefield_normal">
-                            {event.magnitude}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="datefield_normal">-</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+                    {/* HELEDUS */}
+                    <td className="eas-vastasseisud__cell">
+                      {events.length > 0 ? (
+                        events.map((event) => (
+                          <div
+                            key={`${event.id}-mag`}
+                            className="eas-vastasseisud__event"
+                          >
+                            <span className="datefield_normal">
+                              {event.magnitude}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="datefield_normal">-</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr className="eas-vastasseisud__row">
+                <td colSpan="4" className="eas-vastasseisud__cell">
+                  Vali vähemalt üks planeet, et vastasseise kuvada.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

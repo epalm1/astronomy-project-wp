@@ -2,7 +2,7 @@
 {
 	"apiVersion": 3,
 	"name": "create-block/earth-seasons",
-	"title": "Earth Seasons",
+	"title": "Astronoomilised aastaajad",
 	"category": "widgets",
 	"icon": "calendar",
 	"description": "Displays Earth's seasonal events.",
