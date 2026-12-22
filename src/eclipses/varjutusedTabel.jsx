@@ -81,7 +81,7 @@ function normalizeEclipseRecord(item, index, timezone) {
 
   const duration =
     item.duration_seconds != null
-      ? `${hours} h ${minutes} min`
+      ? `${hours}\u00A0h\u00A0${minutes}\u00A0min`
       : '-';
 
   // Database only tells us whether the eclipse is observable in Estonia.
@@ -247,6 +247,7 @@ export default function VarjutusedTable({
           &lsaquo;
         </button>
 
+      <div className="eas-varjutused__center">
         <div className="eas-varjutused__years">
           <span className="eas-varjutused__label">Aastad:</span>
 
@@ -287,6 +288,7 @@ export default function VarjutusedTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+      </div>
 
         <button
           type="button"
