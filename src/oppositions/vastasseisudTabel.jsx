@@ -269,6 +269,7 @@ export default function VastasseisudTable({
           &lsaquo;
         </button>
 
+      <div className="eas-vastasseisud__center">
         <div className="eas-vastasseisud__years">
           <span className="eas-vastasseisud__label">Aastad:</span>
 
@@ -309,6 +310,7 @@ export default function VastasseisudTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+      </div>
 
         <button
           type="button"
