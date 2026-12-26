@@ -304,6 +304,7 @@ export default function ElongatsioonidTable({
           &lsaquo;
         </button>
 
+      <div className="eas-elongatsioonid__center">
         <div className="eas-elongatsioonid__years">
           <span className="eas-elongatsioonid__label">Aastad:</span>
 
@@ -344,6 +345,7 @@ export default function ElongatsioonidTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+      </div>
 
         <button
           type="button"

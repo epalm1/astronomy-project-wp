@@ -357,6 +357,7 @@ export default function RetrograadidTable({
           &lsaquo;
         </button>
 
+       <div className="eas-varjutused__center">
         <div className="eas-retrograadid__years">
           <span className="eas-retrograadid__label">Aastad:</span>
 
@@ -397,6 +398,7 @@ export default function RetrograadidTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+        </div>
 
         <button
           type="button"

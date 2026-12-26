@@ -236,6 +236,7 @@ export default function KonjunktsioonidTable({
           &lsaquo;
         </button>
 
+       <div className="eas-konjunktsioonid__center">
         <div className="eas-konjunktsioonid__years">
           <span className="eas-konjunktsioonid__label">Aastad:</span>
 
@@ -276,6 +277,7 @@ export default function KonjunktsioonidTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+        </div>
 
         <button
           type="button"

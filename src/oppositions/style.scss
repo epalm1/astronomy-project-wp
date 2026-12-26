@@ -11,7 +11,7 @@
 
   font-family: 'Roboto', sans-serif;
   color: var(--textcolor);
-  max-width: 680px; //600px
+  max-width: 680px;
   min-width: 220px;
   margin: 0 auto;
 
@@ -31,10 +31,11 @@
 
   &__btn {
     background-color: var(--bgcolor) !important;
+    color: var(--textcolor) !important; 
     border: none !important;
     border-radius: 0px !important;
-    padding: 10px;
-    font-size: medium;
+    padding: 8px 10px !important;
+    font-size: xx-large !important;
     font-weight: bold;
     cursor: pointer;
     display: flex;
@@ -61,6 +62,14 @@
     }
   }
 
+  &__center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: transparent !important;
+    flex: 0 1 auto;
+  }
+
   &__years,
   &__tz {
     padding: 10px;
@@ -69,8 +78,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     white-space: nowrap;
+    padding-left: 10%;
+    padding-right: 10%;
   }
 
   &__label {
@@ -80,8 +90,8 @@
 
   &__input,
   &__select {
-    background-color: transparent;
-    border: none;
+    background-color: transparent !important;
+    border: none !important;
     vertical-align: baseline;
     font-size: medium;
     font-weight: bold;
@@ -192,6 +202,7 @@
   .heading_small {
     font-size: x-small;
   }
+
   .eas-vastasseisud__filters {
   display: flex;
   align-items: flex-start;

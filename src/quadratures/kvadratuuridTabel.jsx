@@ -282,6 +282,7 @@ export default function QuadraturesTable({
           &lsaquo;
         </button>
 
+      <div className="eas-varjutused__center">
         <div className="eas-kvadratuurid__years">
           <span className="eas-kvadratuurid__label">Aastad:</span>
 
@@ -322,6 +323,7 @@ export default function QuadraturesTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+      </div>
 
         <button
           type="button"
