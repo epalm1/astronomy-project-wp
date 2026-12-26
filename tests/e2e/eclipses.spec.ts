@@ -167,4 +167,41 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 			expect(t).toMatch(/^\d{2}:\d{2}$/);
 		}
 	});
+	test('timezone change updates query param and shifts eclipse times (Europe/Tallinn <-> UTC)', async ({
+																											 page,
+																										 }) => {
+		const urls: string[] = [];
+		const fixture = [
+			{
+				id: 1,
+				type: 0,
+				eclipse_type: 'Päikesevarjutus',
+				start: '2026-08-12T22:15:00.000Z', // 13.08 01:15 EEST
+				peak: '2026-08-12T23:15:00.000Z',
+				end: '2026-08-13T00:15:00.000Z',
+				duration_seconds: 7200,
+				observable_in_est: 1,
+			},
+		];
+
+		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(fixture),
+			});
+		});
+
+		await page.goto(ROUTES.eclipsesPage);
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=Europe%2FTallinn');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('13.08.2026');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('01:15');
+
+		await page.locator(SELECTORS.varjutused.tzSelect).selectOption('utc');
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=UTC');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('12.08.2026');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('22:15');
+	});
+
 });

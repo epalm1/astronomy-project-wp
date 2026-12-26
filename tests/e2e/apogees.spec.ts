@@ -31,7 +31,7 @@ const SAMPLE_APSIDES = [
 	},
 ];
 
-test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
+test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 	test('UC-4-A: renders all 8 planets, sorts maxima/minima chronologically, and shows "-" for empty cells', async ({
 																														  page,
 																													  }) => {
@@ -59,7 +59,7 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 		await expect(venusRow.locator(SELECTORS.apsiidid.dateFields)).toHaveText(['-', '-']);
 	});
 
-	test('UC-4-B: updates query parameters for years, step buttons, and timezone within 1900-2199', async ({
+	test('UC-4-B: updates query parameters for years, step buttons, and timezone within 1800-2199', async ({
 																												page,
 																											}) => {
 		const requestedUrls: string[] = [];
@@ -75,7 +75,7 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 
 		await page.goto(ROUTES.ephemerisPage);
 
-		await page.locator(SELECTORS.apsiidid.startYearInput).fill('1905');
+		await page.locator(SELECTORS.apsiidid.startYearInput).fill('1805');
 		await page.locator(SELECTORS.apsiidid.endYearInput).fill('2190');
 		await page.locator(SELECTORS.apsiidid.forward10Btn).click();
 		await page.locator(SELECTORS.apsiidid.back1Btn).click();
@@ -87,7 +87,7 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 			.toContain('start_year=1914&end_year=2198&timezone=UTC');
 	});
 
-	test('UC-4-B (bounds): clamps out-of-range years to 1900-2199 and preserves start <= end', async ({
+	test('UC-4-B (bounds): clamps out-of-range years to 1800-2199 and preserves start <= end', async ({
 																										   page,
 																									   }) => {
 		const requestedUrls: string[] = [];
@@ -103,7 +103,7 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 
 		await page.goto(ROUTES.ephemerisPage);
 
-		await page.locator(SELECTORS.apsiidid.startYearInput).fill('1850');
+		await page.locator(SELECTORS.apsiidid.startYearInput).fill('1750');
 		await page.locator(SELECTORS.apsiidid.endYearInput).fill('2250');
 
 		await expect
@@ -143,7 +143,7 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 		await expect(page.locator(SELECTORS.apsiidid.dateFields)).toHaveCount(16);
 	});
 
-	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1900-2199 window', async ({
+	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1800-2199 window', async ({
 																										   page,
 																									   }) => {
 		await page.goto(ROUTES.ephemerisPage);
@@ -169,4 +169,36 @@ test.describe('UC-4: Looking up planetary apsides (1900-2199)', () => {
 			expect(timeStr).toMatch(/^\d{2}:\d{2}$/);
 		}
 	});
+	test('timezone change updates query param and shifts apsides times (Europe/Tallinn <-> UTC)', async ({
+																											 page,
+																										 }) => {
+		const urls: string[] = [];
+		const fixture = [
+			{ id: 1, body: 4, body_name: 'Mars', type: 1, distance: 100, time: '2026-07-15T22:30:00Z' }, // 16.07 01:30 EEST
+			{ id: 2, body: 4, body_name: 'Mars', type: 0, distance: 90, time: '2026-01-15T23:00:00Z' },  // 16.01 01:00 EET
+		];
+
+		await page.route('**/wp-json/eas/v1/apsides**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(fixture),
+			});
+		});
+
+		await page.goto(ROUTES.ephemerisPage);
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=Europe%2FTallinn');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('16.07.2026');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('01:30');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('16.01.2026');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('01:00');
+
+		await page.locator(SELECTORS.apsiidid.tzSelect).selectOption('utc');
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=UTC');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('15.07.2026');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('22:30');
+		await expect(page.locator(SELECTORS.apsiidid.table)).toContainText('23:00');
+	});
+
 });

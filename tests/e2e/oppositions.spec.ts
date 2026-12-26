@@ -91,7 +91,7 @@ test.describe('UC-5: Viewing planetary oppositions', () => {
 			.toContain('start_year=2029&end_year=2035&timezone=UTC');
 	});
 
-	test('UC-5-02: clamps out-of-range years to current component bounds (1900-2199)', async ({
+	test('UC-5-02: clamps out-of-range years to current component bounds (1800-2199)', async ({
 																								  page,
 																							  }) => {
 		const requestedUrls: string[] = [];
@@ -107,7 +107,7 @@ test.describe('UC-5: Viewing planetary oppositions', () => {
 
 		await page.goto(ROUTES.oppositionsPage);
 
-		await page.locator(SELECTORS.vastasseisud.startYearInput).fill('1800');
+		await page.locator(SELECTORS.vastasseisud.startYearInput).fill('1700');
 		await page.locator(SELECTORS.vastasseisud.endYearInput).fill('2250');
 
 		await expect
@@ -204,5 +204,40 @@ test.describe('UC-5: Viewing planetary oppositions', () => {
 			expect(req.start, `Inverted range in ${req.url}`).toBeLessThanOrEqual(req.end);
 		}
 	});
+	test('timezone change updates query param and shifts opposition times (Europe/Tallinn <-> UTC)', async ({
+																												page,
+																											}) => {
+		const urls: string[] = [];
+		const fixture = [
+			{
+				id: 1,
+				body: 6,
+				body_name: 'Saturn',
+				time_UTC: '2026-09-08T22:10:00.000Z', // 09.09 01:10 EEST
+				phase_angle: 0.2,
+				magnitude: 0.4,
+			},
+		];
+
+		await page.route('**/wp-json/eas/v1/oppositions**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(fixture),
+			});
+		});
+
+		await page.goto(ROUTES.oppositionsPage);
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=Europe%2FTallinn');
+		await expect(page.locator(SELECTORS.vastasseisud.table)).toContainText('09.09.2026');
+		await expect(page.locator(SELECTORS.vastasseisud.table)).toContainText('01:10');
+
+		await page.locator(SELECTORS.vastasseisud.tzSelect).selectOption('utc');
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=UTC');
+		await expect(page.locator(SELECTORS.vastasseisud.table)).toContainText('08.09.2026');
+		await expect(page.locator(SELECTORS.vastasseisud.table)).toContainText('22:10');
+	});
+
 
 });
