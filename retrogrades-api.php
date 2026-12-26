@@ -65,7 +65,7 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
     }
 
     // Python executable. Adjust this path for your hosting environment.
-    $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
+    $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
 
     // Python calculation script in the plugin directory.
     $script = __DIR__ . '/calculations/retrograde_calculations.py';

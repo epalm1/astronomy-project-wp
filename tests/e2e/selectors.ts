@@ -2,7 +2,7 @@
 	ephemerisPage: '/efemeriidid/apsiidid/',
 	eclipsesPage: '/efemeriidid/varjutused/',
 	oppositionsPage: '/efemeriidid/vastasseisud/',
-	conjunctionsPage: '/efemeriidid/konjunktsioonid/',
+	conjunctionsPage: '/efemeriidid/uhendused/',
 	elongationsPage: '/efemeriidid/elongatsioonid/',
 	moonPhasesPage: '/efemeriidid/kuufaasid/',
 };

@@ -49,7 +49,7 @@ function eas_get_elongations(WP_REST_Request $request) {
 
     // Set this to the Python executable that works
     // in your existing retrogrades API.
-    $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
+    $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
 
     $command = [
         $python,

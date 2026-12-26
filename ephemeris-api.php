@@ -255,7 +255,7 @@ function eas_get_ephemeris(WP_REST_Request $request) {
      * Python executable.
      * Seadista PYTHON_EXECUTABLE veebiserveri keskkonnas.
      */
-     $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
+     $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
 
     $script = plugin_dir_path(__FILE__) .
         'calculations/ephemeris_calculations.py';
