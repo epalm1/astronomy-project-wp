@@ -80,6 +80,8 @@ export const SELECTORS = {
 		back1Btn: 'button[aria-label="1 aasta tagasi"]',
 		forward1Btn: 'button[aria-label="1 aasta edasi"]',
 		forward10Btn: 'button[aria-label="10 aastat edasi"]',
+		filterGroup: '[role="group"][aria-label="Planeetide filter"]',
+		filterCheckbox: '.eas-elongatsioonid__checkbox',
 		loading: '.eas-elongatsioonid__loading',
 		errorAlert: '.eas-elongatsioonid__error[role="alert"]',
 		table: '.eas-elongatsioonid__table',
