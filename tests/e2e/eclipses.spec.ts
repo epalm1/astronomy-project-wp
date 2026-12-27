@@ -24,7 +24,7 @@ const SAMPLE_ECLIPSES = [
 	},
 ];
 
-test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-2199)', () => {
+test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1800-2200)', () => {
 	test('UC-3-01: renders eclipse rows and formatted dates/times', async ({ page }) => {
 		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
 			await route.fulfill({
@@ -65,7 +65,7 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 		await expect(page.locator(SELECTORS.varjutused.errorAlert)).toHaveCount(0);
 	});
 
-	test('updates query parameters for years, step buttons, and timezone within 1900-2199', async ({
+	test('updates query parameters for years, step buttons, and timezone within 1800-2200', async ({
 																									   page,
 																								   }) => {
 		const requestedUrls: string[] = [];
@@ -93,7 +93,7 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 			.toContain('start_year=2011&end_year=2021&timezone=UTC');
 	});
 
-	test('clamps out-of-range years to 1900-2199', async ({ page }) => {
+	test('clamps out-of-range years to 1800-2199', async ({ page }) => {
 		const requestedUrls: string[] = [];
 
 		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
@@ -107,12 +107,12 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 
 		await page.goto(ROUTES.eclipsesPage);
 
-		await page.locator(SELECTORS.varjutused.startYearInput).fill('1800');
+		await page.locator(SELECTORS.varjutused.startYearInput).fill('1700');
 		await page.locator(SELECTORS.varjutused.endYearInput).fill('2250');
 
 		await expect
 			.poll(() => requestedUrls.at(-1) ?? '')
-			.toContain('start_year=1900&end_year=2199');
+			.toContain('start_year=1800&end_year=2200');
 	});
 
 	test('displays an error alert when /wp-json/eas/v1/eclipses returns an error', async ({
@@ -133,7 +133,7 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 		await expect(alert).toContainText('Andmete laadimine ebaõnnestus');
 	});
 
-	test('UC-3-DB: fetches real eclipse data from LocalWP database across a valid 1900-2199 range', async ({
+	test('UC-3-DB: fetches real eclipse data from LocalWP database across a valid 1800-2200 range', async ({
 																											   page,
 																										   }) => {
 		await page.goto(ROUTES.eclipsesPage);
@@ -167,4 +167,41 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 			expect(t).toMatch(/^\d{2}:\d{2}$/);
 		}
 	});
+	test('timezone change updates query param and shifts eclipse times (Europe/Tallinn <-> UTC)', async ({
+																											 page,
+																										 }) => {
+		const urls: string[] = [];
+		const fixture = [
+			{
+				id: 1,
+				type: 0,
+				eclipse_type: 'Päikesevarjutus',
+				start: '2026-08-12T22:15:00.000Z', // 13.08 01:15 EEST
+				peak: '2026-08-12T23:15:00.000Z',
+				end: '2026-08-13T00:15:00.000Z',
+				duration_seconds: 7200,
+				observable_in_est: 1,
+			},
+		];
+
+		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(fixture),
+			});
+		});
+
+		await page.goto(ROUTES.eclipsesPage);
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=Europe%2FTallinn');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('13.08.2026');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('01:15');
+
+		await page.locator(SELECTORS.varjutused.tzSelect).selectOption('utc');
+		await expect.poll(() => urls.at(-1) ?? '').toContain('timezone=UTC');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('12.08.2026');
+		await expect(page.locator(SELECTORS.varjutused.table)).toContainText('22:15');
+	});
+
 });
