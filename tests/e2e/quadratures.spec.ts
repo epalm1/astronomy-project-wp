@@ -19,6 +19,27 @@ const SAMPLE_QUADRATURES = [
 test.describe('UC-6: Looking up planetary quadratures', () => {
 
 	//TC UC-6-01 puudu
+	test('TC UC-6-01: renders Jupiter quadratures for 2026-2027 and updates query params', async ({ page }) => {
+		const urls: string[] = [];
+
+		await page.route('**/wp-json/eas/v1/quadratures**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(SAMPLE_QUADRATURES),
+			});
+		});
+
+		await page.goto(ROUTES.quadraturesPage);
+		await page.locator(SELECTORS.kvadratuurid.startYearInput).fill('2026');
+		await page.locator(SELECTORS.kvadratuurid.endYearInput).fill('2027');
+
+		await expect.poll(() => urls.at(-1) ?? '').toContain('start_year=2026&end_year=2027');
+		await expect(page.locator(SELECTORS.kvadratuurid.rows)).toHaveCount(2);
+		await expect(page.locator(SELECTORS.kvadratuurid.table)).toContainText('Jupiter');
+	});
+
 	test('TC UC-6-02: handles database failure and allows retry without clearing inputs', async ({ page }) => {
 
 		let requestCount = 0;

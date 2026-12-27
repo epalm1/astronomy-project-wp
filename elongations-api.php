@@ -247,9 +247,8 @@ function eas_execute_elongation_calculation(
     $timezone
 ) {
 
-    $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
-    $script = __DIR__ .
-        '/calculations/elongation_calculations.py';
+    $python = EAS_PYTHON_EXECUTABLE;
+    $script = __DIR__ . '/calculations/elongation_calculations.py';
 
 
     // ------------------------------------------

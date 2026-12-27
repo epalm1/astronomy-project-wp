@@ -217,7 +217,7 @@ function eas_get_risesetmeridian( WP_REST_Request $request ) {
     }
 
     // Python executable.
-    $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
+    $python = EAS_PYTHON_EXECUTABLE;
 
     // Python calculation script.
     $script = __DIR__ . '/calculations/risesetmeridian.py';

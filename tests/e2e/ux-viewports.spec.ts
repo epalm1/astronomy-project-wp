@@ -1,4 +1,7 @@
 ﻿import { test, expect, Locator } from '@playwright/test';
+import { ROUTES, SELECTORS } from './selectors';
+
+const VIEWPORT_ROUTES = Object.values(ROUTES);
 
 const VIEWPORTS = [
 	{ name: 'desktop', width: 1440, height: 900 },
@@ -6,16 +9,16 @@ const VIEWPORTS = [
 	{ name: 'phone', width: 390, height: 844 },
 ] as const;
 
-const ROUTES = [
-	'/eclipses',
-	'/apogees',
-	'/oppositions',
-	'/quadratures',
-	'/elongations',
-	'/conjunctions',
-	'/retrogrades',
-	'/moon-phases',
-];
+const YEAR_INPUT_LOCATOR = [
+	SELECTORS.apsiidid.startYearInput,
+	SELECTORS.apsiidid.endYearInput,
+	SELECTORS.ephemeris.yearInput,
+	SELECTORS.kuufaasid.yearInput,
+	'input[id*="year" i]',
+	'input[name*="year" i]',
+	'input[aria-label*="year" i]',
+	'input[aria-label*="aasta" i]',
+].join(', ');
 
 async function expectNotClippedByNativeSpinner(input: Locator) {
 	await expect(input).toBeVisible();
@@ -54,7 +57,7 @@ test.describe('UX viewports & year-input visibility (UC-12 / comfort)', () => {
 		test.describe(`${vp.name} (${vp.width}x${vp.height})`, () => {
 			test.use({ viewport: { width: vp.width, height: vp.height } });
 
-			for (const route of ROUTES) {
+			for (const route of VIEWPORT_ROUTES) {
 				test(`${route} has no horizontal overflow and readable year inputs`, async ({ page }) => {
 					await page.goto(route, { waitUntil: 'domcontentloaded' });
 
@@ -64,10 +67,7 @@ test.describe('UX viewports & year-input visibility (UC-12 / comfort)', () => {
 					});
 					expect(overflow, `Horizontal overflow on ${route} at ${vp.name}`).toBeLessThanOrEqual(1);
 
-					// Adjust these labels/IDs to match your selectors.ts if needed
-					const yearInputs = page.locator(
-						'input[id*="year" i], input[name*="year" i], input[aria-label*="year" i]'
-					);
+					const yearInputs = page.locator(YEAR_INPUT_LOCATOR);
 					const count = await yearInputs.count();
 
 					for (let i = 0; i < count; i++) {

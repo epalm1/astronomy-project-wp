@@ -237,11 +237,21 @@ function eas_execute_retrograde_calculation(
 ) {
 
     // Python executable.
-    $python = 'C:\Users\panda\AppData\Local\Programs\Python\Python314\python.exe';
+    $python = EAS_PYTHON_EXECUTABLE;
+    clearstatcache();
+
+    error_log( 'Python path: ' . $python );
+    error_log( 'Python exists: ' . var_export( file_exists( $python ), true ) );
+    error_log( 'Python readable: ' . var_export( is_readable( $python ), true ) );
+    error_log( 'Python realpath: ' . var_export( realpath( $python ), true ) );
+    error_log( 'Python directory exists: ' . var_export( is_dir( dirname( $python ) ), true ) );
+    error_log( 'Open basedir: ' . var_export( ini_get( 'open_basedir' ), true ) );
+    error_log( 'PHP working directory: ' . getcwd() );
+    error_log( 'Python executable: ' . $python );
+    error_log( 'PHP file location: ' . __FILE__ );
 
     // Python calculation script.
     $script = __DIR__ . '/calculations/retrograde_calculations.py';
-
 
     if ( ! file_exists( $script ) ) {
 
@@ -333,6 +343,9 @@ function eas_execute_retrograde_calculation(
 
     // Get exit status.
     $exit_code = proc_close( $process );
+
+    error_log( 'Python exit code: ' . $exit_code );
+    error_log( 'Python output length: ' . strlen( $output ) );
 
 
     if ( $exit_code !== 0 ) {

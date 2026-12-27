@@ -74,7 +74,7 @@ function eas_get_conjunctions(WP_REST_Request $request) {
     $script = __DIR__ . '/calculations/conjunction_calculations.py';
 
     // Use the same Python executable as in the elongations API.
-    $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
+    $python = $python = EAS_PYTHON_EXECUTABLE;
 
     if (!file_exists($script)) {
         return new WP_Error(

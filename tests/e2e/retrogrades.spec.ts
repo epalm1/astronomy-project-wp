@@ -94,5 +94,28 @@ test.describe('UC-11: Retrograde Calendar', () => {
 		).toHaveCount(0);
 
 	});
+	test('TC-UC11-02: filters retrogrades by Mars and 2026-2027 range', async ({ page }) => {
+		const urls: string[] = [];
+
+		await page.route('**/wp-json/eas/v1/retrogrades**', async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify([]),
+			});
+		});
+
+		await page.goto(ROUTES.retrogradesPage);
+		await page.locator(SELECTORS.retrograadid.startYearInput).fill('2026');
+		await page.locator(SELECTORS.retrograadid.endYearInput).fill('2027');
+
+		const filterGroup = page.locator(SELECTORS.retrograadid.filterGroup);
+		await filterGroup.getByRole('button', { name: 'Tühjenda' }).click();
+		await filterGroup.getByLabel('Marss').check();
+
+		await expect.poll(() => urls.at(-1) ?? '').toContain('start_year=2026&end_year=2027');
+	});
+
 
 });
