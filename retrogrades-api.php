@@ -15,24 +15,43 @@ function eas_register_retrogrades_api() {
     register_rest_route( 'eas/v1', '/retrogrades', [
         'methods'             => WP_REST_Server::READABLE,
         'callback'            => 'eas_get_retrogrades',
-        'permission_callback'  => '__return_true',
+        'permission_callback' => '__return_true',
         'args'                => [
             'start_year' => [
                 'required'          => true,
                 'sanitize_callback' => 'absint',
+                'validate_callback' => function ( $param ) {
+                    return is_numeric( $param )
+                        && (int) $param >= 1900
+                        && (int) $param <= 2199;
+                },
             ],
             'end_year' => [
                 'required'          => true,
                 'sanitize_callback' => 'absint',
+                'validate_callback' => function ( $param ) {
+                    return is_numeric( $param )
+                        && (int) $param >= 1900
+                        && (int) $param <= 2199;
+                },
             ],
             'timezone' => [
                 'required'          => false,
                 'default'           => 'UTC',
                 'sanitize_callback' => 'sanitize_text_field',
+                'validate_callback' => function ( $param ) {
+                    try {
+                        new DateTimeZone( $param );
+                        return true;
+                    } catch ( Exception $e ) {
+                        return false;
+                    }
+                },
             ],
         ],
     ] );
 }
+
 
 function eas_get_retrogrades( WP_REST_Request $request ) {
 
@@ -40,9 +59,11 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
     $end_year   = (int) $request->get_param( 'end_year' );
     $timezone   = $request->get_param( 'timezone' ) ?: 'UTC';
 
-    // Validate requested years.
+    // Validate year range.
     if (
         $start_year < 1900 ||
+        $start_year > 2199 ||
+        $end_year < 1900 ||
         $end_year > 2199 ||
         $start_year > $end_year
     ) {
@@ -67,7 +88,6 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
     // Python executable. Adjust this path for your hosting environment.
     $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
 
-    // Python calculation script in the plugin directory.
     $script = __DIR__ . '/calculations/retrograde_calculations.py';
 
     if ( ! file_exists( $script ) ) {
@@ -78,7 +98,7 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
         );
     }
 
-    // Build command without shell interpolation.
+    // Pass years and timezone to Python.
     $command = [
         $python,
         $script,
@@ -118,22 +138,23 @@ function eas_get_retrogrades( WP_REST_Request $request ) {
 
     if ( $exit_code !== 0 ) {
 
-    error_log(
-        'Retrograde calculation failed. Exit code: ' . $exit_code .
-        ' | STDERR: ' . $error .
-        ' | STDOUT: ' . $output
-    );
+        error_log(
+            'Retrograde calculation failed. Exit code: ' . $exit_code .
+            ' | STDERR: ' . $error .
+            ' | STDOUT: ' . $output
+        );
 
-    return new WP_Error(
-        'retrograde_calculation_failed',
-        'Retrograde calculation failed.',
-        [ 'status' => 500 ]
-    );
-}
+        return new WP_Error(
+            'retrograde_calculation_failed',
+            'Retrograde calculation failed.',
+            [ 'status' => 500 ]
+        );
+    }
 
     $results = json_decode( $output, true );
 
     if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $results ) ) {
+
         error_log( 'Invalid retrograde JSON output: ' . $output );
 
         return new WP_Error(

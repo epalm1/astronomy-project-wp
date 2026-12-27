@@ -26,6 +26,15 @@ add_action('rest_api_init', function () {
             'timezone' => [
                 'required' => false,
                 'default' => 'UTC',
+                'sanitize_callback' => 'sanitize_text_field',
+                'validate_callback' => function ($param) {
+                    try {
+                        new DateTimeZone($param);
+                        return true;
+                    } catch (Exception $e) {
+                        return false;
+                    }
+                },
             ],
         ],
     ]);
@@ -36,6 +45,7 @@ function eas_get_elongations(WP_REST_Request $request) {
 
     $start_year = intval($request->get_param('start_year'));
     $end_year   = intval($request->get_param('end_year'));
+    $timezone   = sanitize_text_field($request->get_param('timezone'));
 
     if ($start_year > $end_year) {
         return new WP_Error(
@@ -58,6 +68,8 @@ function eas_get_elongations(WP_REST_Request $request) {
         (string) $start_year,
         '--end-year',
         (string) $end_year,
+        '--timezone',
+        $timezone,
     ];
 
     $escaped_command = array_map('escapeshellarg', $command);

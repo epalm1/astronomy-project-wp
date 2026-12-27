@@ -4,7 +4,9 @@
 import argparse
 import json
 import os
-from datetime import datetime
+
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from spiceypy import furnsh, str2et, spkpos, vsep, et2utc
 
@@ -38,10 +40,6 @@ PLANETS = {
 # --------------------------------------------------
 
 def elongation_angle(et, planet_target):
-    """
-    Returns the apparent geocentric angular separation
-    between the Sun and a planet, in radians.
-    """
 
     sun_pos, _ = spkpos(
         "SUN",
@@ -67,11 +65,6 @@ def elongation_angle(et, planet_target):
 # --------------------------------------------------
 
 def refine_maximum(func, left, right, tolerance=1.0):
-    """
-    Refines a maximum within [left, right].
-
-    tolerance is in seconds of SPICE ET.
-    """
 
     ratio = (5 ** 0.5 - 1) / 2
 
@@ -115,11 +108,9 @@ def calculate_planet_elongations(
     end_et
 ):
 
-    # Daily sampling
     step = 86400.0
 
-    # Extend scan slightly beyond the requested period,
-    # so maxima near year boundaries can be detected.
+    # Extend scan beyond requested period.
     scan_start = start_et - 10 * step
     scan_end = end_et + 10 * step
 
@@ -139,7 +130,6 @@ def calculate_planet_elongations(
 
     events = []
 
-    # Find sample points that are local maxima
     for i in range(1, len(angles) - 1):
 
         if (
@@ -150,14 +140,14 @@ def calculate_planet_elongations(
             left = times[i - 1]
             right = times[i + 1]
 
-            # Refine the time of maximum elongation
             maximum_et = refine_maximum(
                 lambda t: elongation_angle(t, planet_target),
                 left,
                 right
             )
 
-            # Only include events in the requested period
+            # Only include events within requested
+            # timezone-adjusted calendar-year boundaries.
             if start_et <= maximum_et < end_et:
 
                 maximum_angle = elongation_angle(
@@ -174,24 +164,60 @@ def calculate_planet_elongations(
                 events.append({
                     "body_name": planet_name,
                     "time": utc + "Z",
-                    "elongation": round(maximum_angle * 180.0 / 3.141592653589793, 1)
+                    "elongation": round(
+                        maximum_angle * 180.0 / 3.141592653589793,
+                        1
+                    )
                 })
 
     return events
 
 
 # --------------------------------------------------
-# Calculate all planets
+# Calculate timezone-aware year boundaries
 # --------------------------------------------------
 
-def calculate_elongations(start_year, end_year):
+def calculate_year_boundaries(start_year, end_year, timezone_name):
 
+    tz = ZoneInfo(timezone_name)
+
+    # Local calendar-year boundaries.
+    start_local = datetime(
+        start_year, 1, 1, 0, 0, 0,
+        tzinfo=tz
+    )
+
+    end_local = datetime(
+        end_year + 1, 1, 1, 0, 0, 0,
+        tzinfo=tz
+    )
+
+    # Convert boundaries to UTC.
+    start_utc = start_local.astimezone(timezone.utc)
+    end_utc = end_local.astimezone(timezone.utc)
+
+    # Convert UTC boundaries to SPICE ET.
     start_et = str2et(
-        f"{start_year}-01-01 00:00:00 UTC"
+        start_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
     )
 
     end_et = str2et(
-        f"{end_year + 1}-01-01 00:00:00 UTC"
+        end_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+    )
+
+    return start_et, end_et
+
+
+# --------------------------------------------------
+# Calculate all planets
+# --------------------------------------------------
+
+def calculate_elongations(start_year, end_year, timezone_name):
+
+    start_et, end_et = calculate_year_boundaries(
+        start_year,
+        end_year,
+        timezone_name
     )
 
     results = []
@@ -222,12 +248,23 @@ if __name__ == "__main__":
 
     parser.add_argument("--start-year", type=int, required=True)
     parser.add_argument("--end-year", type=int, required=True)
+    parser.add_argument("--timezone", type=str, default="UTC")
 
     args = parser.parse_args()
 
-    results = calculate_elongations(
-        args.start_year,
-        args.end_year
-    )
+    try:
 
-    print(json.dumps(results, ensure_ascii=False))
+        results = calculate_elongations(
+            args.start_year,
+            args.end_year,
+            args.timezone
+        )
+
+        print(json.dumps(results, ensure_ascii=False))
+
+    except Exception as e:
+
+        import sys
+
+        print(str(e), file=sys.stderr)
+        sys.exit(1)
