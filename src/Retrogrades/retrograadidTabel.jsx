@@ -339,8 +339,12 @@ useEffect(() => {
 
   setStartYear(nextStart);
 
+  // End year cannot be earlier than start year.
+  if (nextStart > endYear) {
+    setEndYear(nextStart);
+  }
   // Keep the selected range within 5 years.
-  if (endYear - nextStart > MAX_YEAR_RANGE) {
+  else if (endYear - nextStart > MAX_YEAR_RANGE) {
     setEndYear(nextStart + MAX_YEAR_RANGE);
   }
 }
@@ -354,8 +358,12 @@ function handleEndYearChange(e) {
 
   setEndYear(nextEnd);
 
+  // Start year cannot be later than end year.
+  if (nextEnd < startYear) {
+    setStartYear(nextEnd);
+  }
   // Keep the selected range within 5 years.
-  if (nextEnd - startYear > MAX_YEAR_RANGE) {
+  else if (nextEnd - startYear > MAX_YEAR_RANGE) {
     setStartYear(nextEnd - MAX_YEAR_RANGE);
   }
 }

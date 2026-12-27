@@ -113,8 +113,8 @@ function normalizeEclipseRecord(item, index, timezone) {
 
 // MUUDETUD: nimetasime komponendi ümber VarjutusedTable-iks ja lisasime vaikimisi prop-id
 export default function VarjutusedTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);

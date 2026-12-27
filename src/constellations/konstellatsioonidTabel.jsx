@@ -101,8 +101,8 @@ function normalizeConstellationRecord(item, index, timezone) {
 
 // MUUDETUD: komponent nimetatud KonstellatsioonidTable-iks ja vaikimisi vahemik seatud 2020–2026
 export default function KonstellatsioonidTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
 }) {
   const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);

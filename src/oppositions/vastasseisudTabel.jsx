@@ -129,8 +129,8 @@ function getOppositionEvents(records, planet, timezone) {
 }
 
 export default function VastasseisudTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
   initialSelectedPlanets = PLANETS.map((p) => p.body),
 }) {

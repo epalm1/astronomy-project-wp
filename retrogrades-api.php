@@ -34,7 +34,7 @@ define( 'EAS_RETRO_LOCK_TIMEOUT', 600 );
 
 define( 'EAS_RETRO_MAX_RANGE', 5 );
 
-define( 'EAS_RETRO_MIN_YEAR', 1900 );
+define( 'EAS_RETRO_MIN_YEAR', 1800 );
 
 define( 'EAS_RETRO_MAX_YEAR', 2199 );
 
