@@ -40,14 +40,13 @@ function eas_get_eclipses( WP_REST_Request $request ) {
     }
 
     if (
-        $start_year < 1900 ||
+        $start_year < 1800 ||
         $end_year > 2199 ||
-        $start_year > $end_year ||
-        ( $end_year - $start_year ) > 30
+        $start_year > $end_year
     ) {
         return new WP_Error(
             'invalid_year_range',
-            'Years must be between 1900 and 2199, with a maximum range of 31 years.',
+            'Years must be between 1800 and 2199',
             array( 'status' => 400 )
         );
     }

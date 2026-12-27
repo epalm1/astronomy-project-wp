@@ -24,10 +24,10 @@ function eas_get_moon_phases( WP_REST_Request $request ) {
     $year     = absint( $request->get_param( 'year' ) );
     $timezone = $request->get_param( 'timezone' );
 
-    if ( $year < 1900 || $year > 2199 ) {
+    if ( $year < 1800 || $year > 2199 ) {
         return new WP_Error(
             'invalid_year',
-            'Year must be between 1900 and 2199.',
+            'Year must be between 1800 and 2199.',
             array( 'status' => 400 )
         );
     }

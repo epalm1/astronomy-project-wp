@@ -99,9 +99,9 @@ function normalizeEphemerisRecord(item, index, timezoneMode) {
 }
 
 export default function EphemerisTable({
-  initialYear = 2026,
-  initialMonth = 1,
-  initialDate = '2026-01-01',
+  initialYear = new Date().getFullYear(),
+  initialMonth = new Date().getMonth() + 1,
+  initialDate = new Date().toISOString().split('T')[0],
   initialTz = 'loc',
   initialBody = 'sun',
   initialMode = 'month',

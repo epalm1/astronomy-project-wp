@@ -93,8 +93,8 @@ function getApsisData(records, planet, timezone) {
 }
 
 export default function ApsiididTable({
-  initialStartYear = 2000,
-  initialEndYear = 2020,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 20,
   initialTz = 'loc',
   initialSelectedPlanets = PLANETS.map((p) => p.body),
 }) {

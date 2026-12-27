@@ -66,7 +66,7 @@ function eas_get_quadratures( WP_REST_Request $request ) {
 
     // Validate year range.
     if (
-        $start_year < 1900 ||
+        $start_year < 1800 ||
         $end_year > 2199 ||
         $start_year > $end_year
     ) {

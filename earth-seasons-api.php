@@ -43,18 +43,10 @@ function eas_get_earth_seasons( WP_REST_Request $request ) {
 	$end_year   = absint( $request->get_param( 'end_year' ) );
 	$timezone   = $request->get_param( 'timezone' );
 
-	if ( $start_year < 1900 || $end_year > 2199 || $start_year > $end_year ) {
+	if ( $start_year < 1800 || $end_year > 2199 || $start_year > $end_year ) {
 		return new WP_Error(
 			'invalid_year_range',
 			'Invalid year range.',
-			array( 'status' => 400 )
-		);
-	}
-
-	if ( ( $end_year - $start_year ) > 30 ) {
-		return new WP_Error(
-			'year_range_too_large',
-			'The year range cannot exceed 31 years.',
 			array( 'status' => 400 )
 		);
 	}

@@ -1,6 +1,32 @@
 
 import { useState, useEffect } from '@wordpress/element';
 
+const MIN_DATE = '1800-01-01';
+const MAX_DATE = '2199-12-31';
+const MAX_RANGE_MONTHS = 3;
+
+const addMonths = (dateString, months) => {
+    const date = new Date(`${dateString}T12:00:00`);
+    const originalDay = date.getDate();
+
+    date.setDate(1);
+    date.setMonth(date.getMonth() + months);
+
+    const lastDay = new Date(
+        date.getFullYear(),
+        date.getMonth() + 1,
+        0
+    ).getDate();
+
+    date.setDate(Math.min(originalDay, lastDay));
+
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+    ].join('-');
+};
+
 const BODY_OPTIONS = [
   { value: 'sun', label: 'Päike' },
   { value: 'moon', label: 'Kuu' },
@@ -214,12 +240,12 @@ export default function TousudLoojangudMeridiaan({
 
 
   // Laeme tõusu, meridiaani ja loojangu andmed.
+  
+  // Laeme tõusu, meridiaani ja loojangu andmed.
   useEffect(() => {
     const controller = new AbortController();
 
     async function fetchEvents() {
-      setLoading(true);
-      setError('');
 
       const params = new URLSearchParams({
         location_id: String(locationId),
@@ -231,6 +257,7 @@ export default function TousudLoojangudMeridiaan({
       });
 
       try {
+
         const response = await fetch(
           `/wp-json/eas/v1/risesetmeridian?${params.toString()}`,
           {
@@ -239,6 +266,7 @@ export default function TousudLoojangudMeridiaan({
         );
 
         if (!response.ok) {
+
           let message = `API päring ebaõnnestus (${response.status})`;
 
           try {
@@ -247,8 +275,9 @@ export default function TousudLoojangudMeridiaan({
             if (errorData.message) {
               message = errorData.message;
             }
+
           } catch {
-            // Kui vastus ei ole JSON, kasutame üldist veateadet.
+            // Use the general error message.
           }
 
           throw new Error(message);
@@ -263,13 +292,18 @@ export default function TousudLoojangudMeridiaan({
         setRecords(data);
 
       } catch (err) {
+
         if (err.name !== 'AbortError') {
+
           setError(
             err.message || 'Andmete laadimine ebaõnnestus.'
           );
+
           setRecords([]);
         }
+
       } finally {
+
         if (!controller.signal.aborted) {
           setLoading(false);
         }
@@ -277,7 +311,6 @@ export default function TousudLoojangudMeridiaan({
     }
 
 
-    // Kontroll enne päringu tegemist.
     if (
       locationsLoading ||
       locations.length === 0 ||
@@ -286,25 +319,36 @@ export default function TousudLoojangudMeridiaan({
       !endDate ||
       startDate > endDate
     ) {
+
       setRecords([]);
       setLoading(false);
 
       return () => controller.abort();
     }
 
-    fetchEvents();
 
-    return () => controller.abort();
+    setLoading(true);
+    setError('');
+
+    const timeout = setTimeout(() => {
+      fetchEvents();
+    }, 350);
+
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
 
   }, [
     body,
     startDate,
     endDate,
-    displayTimezone,
     locationId,
     locations,
     locationsLoading,
   ]);
+
 
 
   // Nihutab kuupäevavahemikku.
@@ -314,36 +358,42 @@ export default function TousudLoojangudMeridiaan({
   }
 
 
-  // Alguskuupäeva muutmine.
-  function handleStartDateChange(e) {
-    const next = e.target.value;
+ 
+  const handleStartDateChange = (event) => {
+    const nextStart = event.target.value;
 
-    if (!next) {
-      return;
+    if (!nextStart || nextStart < MIN_DATE || nextStart > MAX_DATE) {
+        return;
     }
 
-    setStartDate(next);
+    const latestEnd = addMonths(nextStart, MAX_RANGE_MONTHS);
 
-    if (next > endDate) {
-      setEndDate(next);
+    setStartDate(nextStart);
+
+    if (endDate < nextStart) {
+        setEndDate(nextStart);
+    } else if (endDate > latestEnd) {
+        setEndDate(latestEnd);
     }
-  }
+};
 
+const handleEndDateChange = (event) => {
+    const nextEnd = event.target.value;
 
-  // Lõppkuupäeva muutmine.
-  function handleEndDateChange(e) {
-    const next = e.target.value;
-
-    if (!next) {
-      return;
+    if (!nextEnd || nextEnd < MIN_DATE || nextEnd > MAX_DATE) {
+        return;
     }
 
-    setEndDate(next);
+    const earliestStart = addMonths(nextEnd, -MAX_RANGE_MONTHS);
 
-    if (next < startDate) {
-      setStartDate(next);
+    setEndDate(nextEnd);
+
+    if (startDate > nextEnd) {
+        setStartDate(nextEnd);
+    } else if (startDate < earliestStart) {
+        setStartDate(earliestStart);
     }
-  }
+};
 
 
   // Tabeli read.
@@ -356,6 +406,7 @@ export default function TousudLoojangudMeridiaan({
     <div className="eas-risesetmeridian">
 
       {/* Juhtribad */}
+      <div className="eas-risesetmeridian__header">
       <div className="eas-risesetmeridian__controls">
 
         <button
@@ -379,6 +430,8 @@ export default function TousudLoojangudMeridiaan({
               type="date"
               className="eas-risesetmeridian__input"
               value={startDate}
+              min={MIN_DATE}
+              max={MAX_DATE}
               onChange={handleStartDateChange}
               aria-label="Alguskuupäev"
             />
@@ -393,6 +446,8 @@ export default function TousudLoojangudMeridiaan({
               type="date"
               className="eas-risesetmeridian__input"
               value={endDate}
+              min={MIN_DATE}
+              max={MAX_DATE}
               onChange={handleEndDateChange}
               aria-label="Lõppkuupäev"
             />
@@ -412,7 +467,7 @@ export default function TousudLoojangudMeridiaan({
 
         <button
           type="button"
-          className="eas-risesetmeridian__btn"
+          className="eas-risesetmeridian__btn eas-risesetmeridian__btn--today"
           title="Tänane päev"
           aria-label="Tänane päev"
           onClick={() => {
@@ -502,6 +557,7 @@ export default function TousudLoojangudMeridiaan({
           </select>
         </label>
 
+      </div>
       </div>
 
 

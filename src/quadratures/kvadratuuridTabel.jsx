@@ -135,8 +135,8 @@ function normalizeQuadratureRecord(item, index, timezone) {
 }
 
 export default function QuadraturesTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
   initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {

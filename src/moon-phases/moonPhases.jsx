@@ -152,7 +152,7 @@ export default function MoonPhases() {
 			return;
 		}
 
-		const newYear = Math.min(2199, Math.max(1900, Math.floor(value)));
+		const newYear = Math.min(2199, Math.max(1800, Math.floor(value)));
 
 		setYear(newYear);
 		setYearInput(String(newYear));
@@ -169,9 +169,9 @@ export default function MoonPhases() {
 					className="moon-phases-nav hoverblock"
 					title="Eelmine aasta"
 					onClick={() =>
-						setYear((current) => Math.max(1900, current - 1))
+						setYear((current) => Math.max(1800, current - 1))
 					}
-					disabled={year <= 1900}
+					disabled={year <= 1800}
 					aria-label="Previous year"
 				>
 					<svg
@@ -196,7 +196,7 @@ export default function MoonPhases() {
 						<input
 							id="moonphases-year"
 							type="number"
-							min="1900"
+							min="1800"
 							max="2199"
 							step="1"
 							value={yearInput}

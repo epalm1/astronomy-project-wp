@@ -262,17 +262,7 @@ export default function ElongatsioonidTable({
     setEndYear((prev) => prev + safeDelta);
   }
 
-  function handleStartYearChange(e) {
-    const nextStart = clamp(
-      e.target.value,
-      MIN_YEAR,
-      endYear
-    );
-
-    setStartYear(nextStart);
-  }
-
-  function handleStartYearChange(e) {
+ function handleStartYearChange(e) {
   const nextStart = clamp(
     e.target.value,
     MIN_YEAR,
@@ -281,8 +271,12 @@ export default function ElongatsioonidTable({
 
   setStartYear(nextStart);
 
-  // If the range exceeds 15 years, move the end year too.
-  if (endYear - nextStart > MAX_YEAR_RANGE) {
+  // End year cannot be earlier than start year.
+  if (nextStart > endYear) {
+    setEndYear(nextStart);
+  }
+  // Maximum range: 15 years.
+  else if (endYear - nextStart > MAX_YEAR_RANGE) {
     setEndYear(nextStart + MAX_YEAR_RANGE);
   }
 }
@@ -296,8 +290,12 @@ function handleEndYearChange(e) {
 
   setEndYear(nextEnd);
 
-  // If the range exceeds 15 years, move the start year too.
-  if (nextEnd - startYear > MAX_YEAR_RANGE) {
+  // Start year cannot be later than end year.
+  if (nextEnd < startYear) {
+    setStartYear(nextEnd);
+  }
+  // Maximum range: 15 years.
+  else if (nextEnd - startYear > MAX_YEAR_RANGE) {
     setStartYear(nextEnd - MAX_YEAR_RANGE);
   }
 }
@@ -354,7 +352,7 @@ function handleEndYearChange(e) {
               className="eas-elongatsioonid__input"
               value={startYear}
               min={MIN_YEAR}
-              max={MAX_YEAR}
+              max={endYear}
               step="1"
               aria-label="Algusaasta"
               onChange={handleStartYearChange}
@@ -368,7 +366,7 @@ function handleEndYearChange(e) {
               type="number"
               className="eas-elongatsioonid__input"
               value={endYear}
-              min={MIN_YEAR}
+              min={startYear}
               max={MAX_YEAR}
               step="1"
               aria-label="Lõppaasta"
