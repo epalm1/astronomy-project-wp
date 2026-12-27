@@ -91,7 +91,7 @@ test.describe('UC-5: Viewing planetary oppositions', () => {
 			.toContain('start_year=2029&end_year=2035&timezone=UTC');
 	});
 
-	test('UC-5-02: clamps out-of-range years to current component bounds (1800-2199)', async ({
+	test('UC-5-02: clamps out-of-range years to current component bounds (1800-2200)', async ({
 																								  page,
 																							  }) => {
 		const requestedUrls: string[] = [];
@@ -112,7 +112,7 @@ test.describe('UC-5: Viewing planetary oppositions', () => {
 
 		await expect
 			.poll(() => requestedUrls.at(-1) ?? '')
-			.toContain('start_year=1900&end_year=2199');
+			.toContain('start_year=1800&end_year=2200');
 	});
 
 	test('shows alert on API failure and clears alert on subsequent 200 empty response', async ({

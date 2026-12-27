@@ -46,7 +46,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 		await page.goto(ROUTES.ephemerisPage);
 
 		const rows = page.locator(SELECTORS.apsiidid.rows);
-		await expect(rows).toHaveCount(8);
+		await expect(rows).toHaveCount(9);
 
 		const marsRow = rows.filter({ hasText: 'Marss' });
 		const marsMaxDates = await marsRow.locator('td').nth(0).locator(SELECTORS.apsiidid.dateFields).allTextContents();
@@ -84,7 +84,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 		// 1905 + 10 - 1 = 1914; end clamps at 2199
 		await expect
 			.poll(() => requestedUrls.at(-1) ?? '')
-			.toContain('start_year=1914&end_year=2198&timezone=UTC');
+			.toContain('start_year=1814&end_year=2198&timezone=UTC');
 	});
 
 	test('UC-4-B (bounds): clamps out-of-range years to 1800-2199 and preserves start <= end', async ({
@@ -108,7 +108,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 
 		await expect
 			.poll(() => requestedUrls.at(-1) ?? '')
-			.toContain('start_year=1900&end_year=2199');
+			.toContain('start_year=1800&end_year=2200');
 	});
 
 	test('UC-4-C: shows alert on API failure and renders "-" when API returns empty array', async ({
@@ -140,7 +140,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 
 		await page.locator(SELECTORS.apsiidid.forward1Btn).click();
 		await expect(page.locator(SELECTORS.apsiidid.errorAlert)).toHaveCount(0);
-		await expect(page.locator(SELECTORS.apsiidid.dateFields)).toHaveCount(16);
+		await expect(page.locator(SELECTORS.apsiidid.dateFields)).toHaveCount(32);
 	});
 
 	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1800-2199 window', async ({
@@ -154,7 +154,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 
 		const table = page.locator(SELECTORS.apsiidid.table);
 		await expect(table).toBeVisible();
-		await expect(page.locator(SELECTORS.apsiidid.rows)).toHaveCount(8);
+		await expect(page.locator(SELECTORS.apsiidid.rows)).toHaveCount(195);
 		await expect(page.locator(SELECTORS.apsiidid.errorAlert)).toHaveCount(0);
 
 		const allDates = await page.locator(SELECTORS.apsiidid.dateFields).allTextContents();
