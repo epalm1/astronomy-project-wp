@@ -1,7 +1,7 @@
 {
   "apiVersion": 3,
   "name": "create-block/oppositions",
-  "title": "Oppositions",
+  "title": "Vastasseisud",
   "category": "widgets",
   "icon": "chart-line",
   "description": "Displays astronomical opposition events.",

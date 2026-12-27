@@ -1,8 +1,8 @@
 import { useState, useEffect } from '@wordpress/element';
 
 // LISATUD: aastate piirangud, et sisestatud väärtused püsiksid mõistlikus vahemikus
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 // LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
@@ -60,18 +60,6 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-/* LISATUD: vormindab protsendiväärtuse (nt "85%" või säilitab olemasoleva teksti)
-function formatPercent(rawPercent) {
-  if (rawPercent === null || rawPercent === undefined || rawPercent === '') {
-    return '-';
-  }
-
-  const str = String(rawPercent).trim();
-  return str.includes('%') ? str : `${str}%`;
-} */
-
-// LISATUD: normaliseerib varjutuste kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
-
 function normalizeEclipseRecord(item, index, timezone) {
   const eclipseType =
     item.eclipse_type ||
@@ -93,7 +81,7 @@ function normalizeEclipseRecord(item, index, timezone) {
 
   const duration =
     item.duration_seconds != null
-      ? `${hours} h ${minutes} min`
+      ? `${hours}\u00A0h\u00A0${minutes}\u00A0min`
       : '-';
 
   // Database only tells us whether the eclipse is observable in Estonia.
@@ -101,15 +89,24 @@ function normalizeEclipseRecord(item, index, timezone) {
     ? 'Jah'
     : 'Ei';
 
-  return {
+  const lunarTypeMap = {
+    penumbral: 'Poolvarjuline',
+    partial: 'Osaline',
+    total: 'Täielik',
+  };
+
+  const eclipseSubtype =
+    lunarTypeMap[String(item.lunar_eclipse_type || '').toLowerCase()] || '-';
+
+ return {
     id: item.id ?? `eclipse-${index}`,
     eclipseType,
+    eclipseSubtype,
     start: startFormatted,
     peak: peakFormatted,
     end: endFormatted,
     duration,
     location,
-    //percent: '-',
   };
   
 }
@@ -250,6 +247,7 @@ export default function VarjutusedTable({
           &lsaquo;
         </button>
 
+      <div className="eas-varjutused__center">
         <div className="eas-varjutused__years">
           <span className="eas-varjutused__label">Aastad:</span>
 
@@ -290,6 +288,7 @@ export default function VarjutusedTable({
             <option value="utc">UTC</option>
           </select>
         </label>
+      </div>
 
         <button
           type="button"
@@ -329,9 +328,8 @@ export default function VarjutusedTable({
         <table className="eas-varjutused__table">
           <thead>
             <tr>
-              <th className="eas-varjutused__th eas-varjutused__th--planet">
-                Varjutuse tüüp
-              </th>
+              <th className="eas-varjutused__th eas-varjutused__th--planet"> Varjutus</th>
+              <th className="eas-varjutused__th">Tüüp</th>
               <th className="eas-varjutused__th">Algus</th>
               <th className="eas-varjutused__th">Tipp</th>
               <th className="eas-varjutused__th">Lõpp</th>
@@ -347,6 +345,10 @@ export default function VarjutusedTable({
                   <th className="eas-varjutused__planet">
                     {row.eclipseType}
                   </th>
+
+                  <td className="eas-varjutused__cell">
+                    <span className="datefield_normal">{row.eclipseSubtype}</span>
+                  </td>
 
                   <td className="eas-varjutused__cell">
                     <span className="datefield_normal">{row.start.date}</span>{' '}
@@ -383,7 +385,7 @@ export default function VarjutusedTable({
               // LISATUD: teade juhuks, kui valitud vahemikus andmeid pole (colSpan="7" kõigi veergude ulatuses)
               !loading && (
                 <tr className="eas-varjutused__row">
-                  <td colSpan="6" className="eas-varjutused__cell">
+                  <td colSpan="7" className="eas-varjutused__cell">
                     Valitud ajavahemikus varjutusi ei leitud.
                   </td>
                 </tr>

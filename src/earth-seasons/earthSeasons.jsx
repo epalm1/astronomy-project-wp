@@ -8,8 +8,8 @@ const SEASONS = [
 	{ id: 3, label: 'Talv' },
 ];
 
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2199;
+const MIN_YEAR = 1800;
+const MAX_YEAR = 2200;
 
 const getLocalTimezone = () => {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

@@ -1,0 +1,249 @@
+
+.eas-ephemeris {
+  --textcolor: #888;
+  --hovercolor: #00ccff88;
+  --bgcolor: #00ccff22;
+  --buttoncolor: #00ccff22;
+  --buttontextcolor: #888;
+
+  [data-kenta-theme="dark"] & {
+    --buttontextcolor: #ffffff;
+  }
+
+  font-family: 'Roboto', sans-serif;
+  color: var(--textcolor);
+  max-width: 680px;
+  min-width: 220px;
+  margin: 0 auto;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-collapse: collapse;
+    color: inherit;
+  }
+
+  &__controls {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  &__btn {
+    background-color: var(--bgcolor) !important;
+    color: var(--textcolor) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 8px 10px !important;
+    font-size: xx-large !important;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:first-child {
+      flex-grow: 1;
+      border-top-left-radius: 20px !important;
+    }
+
+    &:last-child {
+      flex-grow: 1;
+      border-top-right-radius: 20px !important;
+    }
+
+    &:hover {
+      background-color: var(--hovercolor) !important;
+      user-select: none;
+    }
+
+    &:active {
+      filter: brightness(2);
+    }
+  }
+
+  &__center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: transparent !important;
+    flex: 0 1 auto;
+  }
+
+  &__years,
+  &__tz,
+  &__setting {
+    padding: 10px;
+    text-align: center;
+    background-color: var(--bgcolor);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  &__label {
+    font-size: smaller;
+    font-weight: normal;
+  }
+
+  &__input,
+  &__select {
+    background-color: transparent !important;
+    border: none !important;
+    vertical-align: baseline;
+    font-size: medium;
+    font-weight: bold;
+    text-align: center;
+
+    &:hover {
+      background-color: var(--hovercolor);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    &:active {
+      filter: brightness(2);
+    }
+  }
+
+  &__input {
+    width: 70px;
+  }
+
+  &__select {
+    width: 130px;
+  }
+
+  &__dash {
+    font-weight: bold;
+  }
+
+  &__table-wrap {
+    border: 10px solid var(--bgcolor);
+    border-top: 5px solid var(--bgcolor);
+    border-radius: 0 0 20px 20px;
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    height: auto;
+    cursor: text;
+    border-collapse: collapse;
+
+    thead tr {
+      background-color: transparent;
+    }
+
+    th,
+    td {
+      padding: 2px 7px;
+    }
+
+    th {
+      font-size: smaller;
+    }
+
+    tbody tr:nth-child(odd) {
+      background-color: #00ccff11;
+    }
+  }
+
+  &__th {
+    font-size: medium;
+
+    &--body {
+      text-align: left;
+    }
+  }
+
+  &__body {
+    text-align: left;
+    font-size: medium;
+  }
+
+  &__cell {
+    text-align: center;
+  }
+
+  .datefield_normal {
+    display: inline-block;
+    text-align: right;
+    margin-left: 5px;
+  }
+
+  .datefield_small {
+    display: inline-block;
+    text-align: right;
+    margin-left: 0;
+    font-size: xx-small;
+  }
+
+  .timefield_normal {
+    display: inline-block;
+    text-align: right;
+    width: 45px;
+    font-size: smaller;
+  }
+
+  .timefield_small {
+    display: inline-block;
+    text-align: right;
+    width: 25px;
+    font-size: xx-small;
+  }
+
+  .heading_normal {
+    font-size: medium;
+  }
+
+  .heading_small {
+    font-size: x-small;
+  }
+
+  &__filters {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 20px 28px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+
+  &__filters-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  &__filter-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 2px;
+    white-space: nowrap;
+  }
+
+  &__filters-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  &__filter-btn {
+    color: var(--buttontextcolor);
+    background-color: var(--buttoncolor);
+    border: none;
+  }
+  
+}

@@ -45,6 +45,7 @@ function eas_register_quadratures_api() {
 add_action( 'rest_api_init', 'eas_register_quadratures_api' );
 
 
+
 /**
  * Retrieve quadratures for the selected year range.
  *
@@ -61,6 +62,7 @@ function eas_get_quadratures( WP_REST_Request $request ) {
 
     $start_year = absint( $request->get_param( 'start_year' ) );
     $end_year   = absint( $request->get_param( 'end_year' ) );
+    $timezone   = sanitize_text_field( $request->get_param( 'timezone' ) );
 
     // Validate year range.
     if (
@@ -75,9 +77,38 @@ function eas_get_quadratures( WP_REST_Request $request ) {
         );
     }
 
-    // Use an inclusive start and exclusive end date.
-    $start_date = sprintf( '%04d-01-01 00:00:00', $start_year );
-    $end_date   = sprintf( '%04d-01-01 00:00:00', $end_year + 1 );
+    // Validate timezone.
+    try {
+        $tz = new DateTimeZone( $timezone );
+    } catch ( Exception $e ) {
+        return new WP_Error(
+            'invalid_timezone',
+            'Invalid timezone.',
+            array( 'status' => 400 )
+        );
+    }
+
+    // Calculate calendar-year boundaries in the requested timezone.
+    $start_local = new DateTimeImmutable(
+        sprintf( '%04d-01-01 00:00:00', $start_year ),
+        $tz
+    );
+
+    $end_local = new DateTimeImmutable(
+        sprintf( '%04d-01-01 00:00:00', $end_year + 1 ),
+        $tz
+    );
+
+    // Convert boundaries to UTC for database comparison.
+    $utc = new DateTimeZone( 'UTC' );
+
+    $start_date = $start_local
+        ->setTimezone( $utc )
+        ->format( 'Y-m-d H:i:s' );
+
+    $end_date = $end_local
+        ->setTimezone( $utc )
+        ->format( 'Y-m-d H:i:s' );
 
     $sql = "
         SELECT
@@ -110,6 +141,6 @@ function eas_get_quadratures( WP_REST_Request $request ) {
         );
     }
 
-    // Return a plain array, as expected by kvadratuuridTabel.jsx.
     return rest_ensure_response( $results );
 }
+

@@ -1,3 +1,4 @@
+
 # retrograde_calculations.py
 # -*- coding: utf-8 -*-
 
@@ -10,22 +11,24 @@ Retrograde begins:
 Retrograde ends:
     Ecliptic longitude angular velocity changes negative -> positive.
 
-Returns retrograde periods in UTC ISO-8601 format.
+Year boundaries are calculated in the requested timezone
+and converted to UTC before SPICE ET conversion.
+
+Returned retrograde timestamps are always UTC ISO-8601.
 
 Required SPICE kernels:
     de442.bsp
     pck00011.tpc
     naif0012.tls.pc
     eclip_date.tf
-
-Optional additional kernels from your existing setup:
-    equat_date.tf
-    gse.tf
-    b1875.tf
 """
 
 import os
+import sys
+import json
+
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import spiceypy as spice
 
@@ -36,7 +39,10 @@ import spiceypy as spice
 
 KERNEL_DIR = os.environ.get(
     "SPICE_KERNEL_DIR",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels")
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "kernels"
+    )
 )
 
 KERNEL_FILES = [
@@ -44,9 +50,6 @@ KERNEL_FILES = [
     "pck00011.tpc",
     "naif0012.tls.pc",
     "eclip_date.tf",
-    "equat_date.tf",
-    "gse.tf",
-    "b1875.tf",
 ]
 
 MIN_YEAR = 1900
@@ -58,8 +61,7 @@ SCAN_STEP_SECONDS = 12 * 60 * 60
 # Station root accuracy: 1 second
 ROOT_TOLERANCE_SECONDS = 1.0
 
-# Padding around requested range to capture periods
-INITIAL_PADDING_YEARS = 2
+# Maximum search padding
 MAX_PADDING_YEARS = 8
 
 # SPICE planetary system barycenters
@@ -84,9 +86,6 @@ _kernels_loaded = False
 def load_kernels():
     """
     Load SPICE kernels once per Python process.
-
-    Kernels should be located in KERNEL_DIR, or SPICE_KERNEL_DIR
-    should be set to their directory.
     """
 
     global _kernels_loaded
@@ -95,7 +94,11 @@ def load_kernels():
         return
 
     for kernel_name in KERNEL_FILES:
-        kernel_path = os.path.join(KERNEL_DIR, kernel_name)
+
+        kernel_path = os.path.join(
+            KERNEL_DIR,
+            kernel_name
+        )
 
         if not os.path.isfile(kernel_path):
             raise FileNotFoundError(
@@ -112,7 +115,11 @@ def load_kernels():
 # ---------------------------------------------------------
 
 def datetime_to_et(dt):
-    """Convert aware datetime to SPICE ephemeris time."""
+    """
+    Convert an aware datetime to SPICE ephemeris time.
+
+    The input datetime is first converted to UTC.
+    """
 
     dt = dt.astimezone(timezone.utc)
 
@@ -123,19 +130,34 @@ def datetime_to_et(dt):
     return spice.str2et(utc_string)
 
 
-def year_start_et(year):
-    """Return ET for January 1st, 00:00 UTC."""
+def year_start_et(year, timezone_name="UTC"):
+    """
+    Return SPICE ET for January 1, 00:00
+    in the requested timezone.
 
-    dt = datetime(
-        year, 1, 1,
-        tzinfo=timezone.utc
+    The local calendar boundary is converted to UTC
+    before being converted to SPICE ET.
+    """
+
+    tz = ZoneInfo(timezone_name)
+
+    local_dt = datetime(
+        year,
+        1,
+        1,
+        0,
+        0,
+        0,
+        tzinfo=tz
     )
 
-    return datetime_to_et(dt)
+    return datetime_to_et(local_dt)
 
 
 def et_to_iso_utc(et):
-    """Convert SPICE ET into UTC ISO-8601."""
+    """
+    Convert SPICE ET into UTC ISO-8601.
+    """
 
     utc = spice.et2utc(
         et,
@@ -143,8 +165,6 @@ def et_to_iso_utc(et):
         3
     )
 
-    # ISOC normally returns:
-    # YYYY-MM-DDTHH:MM:SS.sss
     return utc + "Z"
 
 
@@ -187,6 +207,7 @@ def longitude_rate(target, et):
     # Latitudinal state structure:
     # [radius, longitude, latitude,
     #  radius_rate, longitude_rate, latitude_rate]
+
     return angular_state[4]
 
 
@@ -215,16 +236,21 @@ def refine_station(
         )
 
     while (et2 - et1) > tolerance:
+
         midpoint = (et1 + et2) / 2.0
+
         midpoint_rate = longitude_rate(
             target,
             midpoint
         )
 
         if rate1 * midpoint_rate > 0:
+
             et1 = midpoint
             rate1 = midpoint_rate
+
         else:
+
             et2 = midpoint
             rate2 = midpoint_rate
 
@@ -245,6 +271,7 @@ def scan_stations(
     Scan a time range and detect angular velocity sign changes.
 
     Returns chronological station events:
+
         {
             "et": float,
             "type": "start" | "end"
@@ -254,7 +281,11 @@ def scan_stations(
     stations = []
 
     t = scan_start_et
-    previous_rate = longitude_rate(target, t)
+
+    previous_rate = longitude_rate(
+        target,
+        t
+    )
 
     while t < scan_end_et:
 
@@ -268,7 +299,7 @@ def scan_stations(
             next_t
         )
 
-        # A true sign change
+        # Detect a true sign change.
         if previous_rate * next_rate < 0:
 
             station_et = refine_station(
@@ -278,15 +309,19 @@ def scan_stations(
             )
 
             if previous_rate > 0 and next_rate < 0:
+
                 station_type = "start"
 
             elif previous_rate < 0 and next_rate > 0:
+
                 station_type = "end"
 
             else:
+
                 station_type = None
 
             if station_type:
+
                 stations.append({
                     "et": station_et,
                     "type": station_type
@@ -310,6 +345,7 @@ def pair_stations(stations):
     """
 
     periods = []
+
     current_start = None
 
     for station in stations:
@@ -345,27 +381,36 @@ def calculate_planet_retrogrades(
     """
     Calculate retrograde periods for one planet.
 
-    Boundaries are searched independently:
-      - Search backward until angular velocity is positive.
-      - Search forward until angular velocity is positive.
+    Search boundaries are extended until positive
+    angular velocity is found on both sides.
 
-    This avoids the previous false RuntimeError.
+    Includes periods overlapping the requested interval,
+    even if they start before or end after it.
     """
 
-    SEARCH_STEP = 30 * 86400.0  # 30 days
-    MAX_SEARCH = MAX_PADDING_YEARS * 365.25 * 86400.0
+    SEARCH_STEP = 30 * 86400.0
+
+    MAX_SEARCH = (
+        MAX_PADDING_YEARS * 365.25 * 86400.0
+    )
 
     # ------------------------------------------
     # Find positive angular velocity before range
     # ------------------------------------------
 
     scan_start_et = requested_start_et
-    start_rate = longitude_rate(target, scan_start_et)
+
+    start_rate = longitude_rate(
+        target,
+        scan_start_et
+    )
 
     searched = 0.0
 
     while start_rate <= 0 and searched < MAX_SEARCH:
+
         scan_start_et -= SEARCH_STEP
+
         searched += SEARCH_STEP
 
         start_rate = longitude_rate(
@@ -374,6 +419,7 @@ def calculate_planet_retrogrades(
         )
 
     if start_rate <= 0:
+
         raise RuntimeError(
             f"Could not find a positive-motion boundary "
             f"before requested range for {planet_name}."
@@ -384,12 +430,18 @@ def calculate_planet_retrogrades(
     # ------------------------------------------
 
     scan_end_et = requested_end_et
-    end_rate = longitude_rate(target, scan_end_et)
+
+    end_rate = longitude_rate(
+        target,
+        scan_end_et
+    )
 
     searched = 0.0
 
     while end_rate <= 0 and searched < MAX_SEARCH:
+
         scan_end_et += SEARCH_STEP
+
         searched += SEARCH_STEP
 
         end_rate = longitude_rate(
@@ -398,6 +450,7 @@ def calculate_planet_retrogrades(
         )
 
     if end_rate <= 0:
+
         raise RuntimeError(
             f"Could not find a positive-motion boundary "
             f"after requested range for {planet_name}."
@@ -422,7 +475,7 @@ def calculate_planet_retrogrades(
         start_et = period["start_et"]
         end_et = period["end_et"]
 
-        # Include periods that overlap the requested interval.
+        # Include periods overlapping requested interval.
         if (
             end_et <= requested_start_et
             or start_et >= requested_end_et
@@ -451,22 +504,17 @@ def calculate_retrogrades(
     Calculate retrogrades for every supported planet.
 
     Args:
-        start_year: inclusive starting year
-        end_year: inclusive ending year
-        timezone_name: accepted for API compatibility.
-                       Calculation itself is geocentric UTC.
+        start_year:
+            Inclusive starting calendar year.
+
+        end_year:
+            Inclusive ending calendar year.
+
+        timezone_name:
+            IANA timezone, e.g. Europe/Tallinn.
 
     Returns:
-        A list of records suitable for your frontend.
-
-    Example:
-        [
-            {
-                "body_name": "Mercury",
-                "start_time": "2026-02-26T00:00:00.000Z",
-                "end_time": "2026-03-20T00:00:00.000Z"
-            }
-        ]
+        List of retrograde periods with UTC timestamps.
     """
 
     if not isinstance(start_year, int):
@@ -476,24 +524,59 @@ def calculate_retrogrades(
         raise ValueError("end_year must be an integer")
 
     if start_year < MIN_YEAR or start_year > MAX_YEAR:
-        raise ValueError("start_year outside supported range")
+        raise ValueError(
+            f"start_year must be between {MIN_YEAR} and {MAX_YEAR}"
+        )
 
     if end_year < MIN_YEAR or end_year > MAX_YEAR:
-        raise ValueError("end_year outside supported range")
+        raise ValueError(
+            f"end_year must be between {MIN_YEAR} and {MAX_YEAR}"
+        )
 
     if end_year < start_year:
-        raise ValueError("end_year cannot be before start_year")
+        raise ValueError(
+            "end_year cannot be before start_year"
+        )
+
+    # ------------------------------------------
+    # Validate timezone
+    # ------------------------------------------
+
+    try:
+
+        ZoneInfo(timezone_name)
+
+    except (ValueError, KeyError, ZoneInfoNotFoundError):
+
+        raise ValueError(
+            f"Invalid or unavailable timezone: {timezone_name}"
+        )
+
+    # ------------------------------------------
+    # Load SPICE kernels
+    # ------------------------------------------
 
     load_kernels()
 
+    # ------------------------------------------
+    # Calculate timezone-aware year boundaries
+    # ------------------------------------------
+
     requested_start_et = year_start_et(
-        start_year
+        start_year,
+        timezone_name
     )
 
-    # Inclusive end year: use January 1 of following year.
+    # Exclusive end boundary.
+    # This can be January 1, 2200 when end_year is 2199.
     requested_end_et = year_start_et(
-        end_year + 1
+        end_year + 1,
+        timezone_name
     )
+
+    # ------------------------------------------
+    # Calculate all planets
+    # ------------------------------------------
 
     all_records = []
 
@@ -508,7 +591,7 @@ def calculate_retrogrades(
 
         all_records.extend(planet_records)
 
-    # Chronological ordering
+    # Chronological ordering.
     all_records.sort(
         key=lambda item: item["start_time"]
     )
@@ -517,31 +600,49 @@ def calculate_retrogrades(
 
 
 # ---------------------------------------------------------
-# Optional command-line test
+# Command-line interface
 # ---------------------------------------------------------
 
 if __name__ == "__main__":
 
-    import json
-    import sys
+    try:
 
-    start_year = int(
-        sys.argv[1] if len(sys.argv) > 1 else 2026
-    )
+        if len(sys.argv) < 3:
 
-    end_year = int(
-        sys.argv[2] if len(sys.argv) > 2 else start_year
-    )
+            raise ValueError(
+                "Usage: retrograde_calculations.py "
+                "START_YEAR END_YEAR [TIMEZONE]"
+            )
 
-    result = calculate_retrogrades(
-        start_year,
-        end_year
-    )
+        start_year = int(sys.argv[1])
 
-    print(
-        json.dumps(
-            result,
-            indent=2,
-            ensure_ascii=False
+        end_year = int(sys.argv[2])
+
+        timezone_name = (
+            sys.argv[3]
+            if len(sys.argv) > 3
+            else "UTC"
         )
-    )
+
+        results = calculate_retrogrades(
+            start_year,
+            end_year,
+            timezone_name
+        )
+
+        # Standard output contains JSON only.
+        print(
+            json.dumps(
+                results,
+                ensure_ascii=False
+            )
+        )
+
+    except Exception as e:
+
+        print(
+            str(e),
+            file=sys.stderr
+        )
+
+        sys.exit(1)

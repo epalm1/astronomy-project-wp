@@ -5,8 +5,9 @@
 
   font-family: 'Roboto', sans-serif;
   color: var(--textcolor);
-  max-width: 680px; //600px
-  min-width: 220px;
+  width: 100%;
+  max-width: 800px ; //680px; 
+  min-width: 220px; //220px;
   margin: 0 auto;
 
   *,
@@ -19,16 +20,19 @@
 
   &__controls {
     width: 100%;
+    min-width: 0;
     display: flex;
     align-items: stretch;
   }
 
   &__btn {
     background-color: var(--bgcolor) !important;
+    color: var(--textcolor) !important; //MUUDETUD, muudab noolenupud õigeks värviks
     border: none !important;
     border-radius: 0px !important;
-    padding: 10px;
-    font-size: medium;
+    padding: 8px 10px !important; // MUUDETUD: väiksem külgvahe, et nooled ei suruks keskosa kokku
+    font-size: xx-large !important; //MUUDETUD: noolte suurus oleks suurem ja nähtavam
+    line-height: 1 !important; // MUUDETUD: hoiab suured nooled vertikaalselt kompaktsena
     font-weight: bold;
     cursor: pointer;
     display: flex;
@@ -55,16 +59,27 @@
     }
   }
 
+  //Lisatud terve blokk
+  &__center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: transparent !important;
+    flex: 0 1 auto;
+  }
+  //Kuni siiani
+
   &__years,
   &__tz {
-    padding: 10px;
     text-align: center;
     background-color: var(--bgcolor);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     white-space: nowrap;
+    //Lisa padding, et ei puudutaks nooli
+    padding-left: 10%;
+    padding-right: 10%;
   }
 
   &__label {
@@ -74,8 +89,8 @@
 
   &__input,
   &__select {
-    background-color: transparent;
-    border: none;
+    background-color: transparent !important;
+    border: none !important;
     vertical-align: baseline;
     font-size: medium;
     font-weight: bold;
@@ -90,10 +105,6 @@
     &:active {
       filter: brightness(2);
     }
-  }
-
-  &__input {
-    width: 58px;
   }
 
   &__select {
@@ -166,9 +177,9 @@
   }
 
   .timefield_normal {
-    display: inline-block;
-    text-align: right;
-    width: 35px;
+    display: block; //inline-block;
+    text-align: center; 
+    width: auto; 
     font-size: smaller;
   }
 

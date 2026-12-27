@@ -24,8 +24,8 @@ const SAMPLE_ECLIPSES = [
 	},
 ];
 
-test.describe('UC-8: Looking up solar and lunar eclipses (VarjutusedTable, 1900-2199)', () => {
-	test('UC-8-01: renders eclipse rows and formatted dates/times', async ({ page }) => {
+test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1900-2199)', () => {
+	test('UC-3-01: renders eclipse rows and formatted dates/times', async ({ page }) => {
 		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
 			await route.fulfill({
 				status: 200,
@@ -46,7 +46,7 @@ test.describe('UC-8: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 		await expect(lunarRow).toContainText('28.08.2026');
 	});
 
-	test('UC-8-02: displays empty state message when no eclipses occur in selected range', async ({
+	test('UC-3-02: displays empty state message when no eclipses occur in selected range', async ({
 																									  page,
 																								  }) => {
 		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
@@ -133,7 +133,7 @@ test.describe('UC-8: Looking up solar and lunar eclipses (VarjutusedTable, 1900-
 		await expect(alert).toContainText('Andmete laadimine ebaõnnestus');
 	});
 
-	test('UC-8-DB: fetches real eclipse data from LocalWP database across a valid 1900-2199 range', async ({
+	test('UC-3-DB: fetches real eclipse data from LocalWP database across a valid 1900-2199 range', async ({
 																											   page,
 																										   }) => {
 		await page.goto(ROUTES.eclipsesPage);

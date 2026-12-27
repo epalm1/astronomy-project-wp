@@ -31,7 +31,13 @@ node_modules/
 
 .gitignore
 
+#calculations
+calculations/kernels/
+
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+build/
+calculations/kernels/
