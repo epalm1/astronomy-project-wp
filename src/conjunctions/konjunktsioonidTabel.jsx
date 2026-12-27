@@ -1,8 +1,8 @@
 import { useState, useEffect } from '@wordpress/element';
 
-// aastate piirangud
 const MIN_YEAR = 1800;
-const MAX_YEAR = 2200;
+const MAX_YEAR = 2199;
+const MAX_YEAR_RANGE = 5;
 
 // abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
@@ -114,16 +114,24 @@ function normalizeConjunctionRecord(item, index, timezone) {
 }
 
 export default function KonjunktsioonidTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
 }) {
-  const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
+  const safeInitialStart = clamp(
+  initialStartYear,
+  MIN_YEAR,
+  MAX_YEAR
+);
 
-  const [startYear, setStartYear] = useState(safeInitialStart);
-  const [endYear, setEndYear] = useState(
-    clamp(initialEndYear, safeInitialStart, MAX_YEAR)
-  );
+const safeInitialEnd = clamp(
+  initialEndYear,
+  safeInitialStart,
+  Math.min(MAX_YEAR, safeInitialStart + MAX_YEAR_RANGE)
+);
+
+const [startYear, setStartYear] = useState(safeInitialStart);
+const [endYear, setEndYear] = useState(safeInitialEnd);
 
   const [tz, setTz] = useState(initialTz);
   const [records, setRecords] = useState([]);
@@ -137,8 +145,9 @@ export default function KonjunktsioonidTable({
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   useEffect(() => {
-    const controller = new AbortController();
+  const controller = new AbortController();
 
+  const timeout = setTimeout(async () => {
     async function fetchConjunctions() {
       setLoading(true);
       setError('');
@@ -149,26 +158,38 @@ export default function KonjunktsioonidTable({
         timezone: displayTimezone,
       });
 
-      try {
-        const response = await fetch(
-          `/wp-json/eas/v1/conjunctions?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
-        );
+      const url = `/wp-json/eas/v1/conjunctions?${params.toString()}`;
 
-        if (!response.ok) {
-          throw new Error(`API päring ebaõnnestus (${response.status})`);
+      try {
+        let response = await fetch(url, {
+          signal: controller.signal,
+        });
+
+        if (response.status === 503) {
+          await new Promise(resolve => setTimeout(resolve, 3000));
+
+          if (controller.signal.aborted) return;
+
+          response = await fetch(url, {
+            signal: controller.signal,
+          });
         }
 
-        const data = await response.json();
+        const payload = await response.json().catch(() => null);
 
-        // kontroll, et vastus oleks massiiv
-        if (!Array.isArray(data)) {
+        if (!response.ok) {
+          throw new Error(
+            payload?.message ||
+            `API päring ebaõnnestus (${response.status})`
+          );
+        }
+
+        if (!Array.isArray(payload)) {
           throw new Error('Ootamatu API vastus.');
         }
 
-        setRecords(data);
+        setRecords(payload);
+
       } catch (err) {
         if (err.name !== 'AbortError') {
           setError(err.message || 'Andmete laadimine ebaõnnestus.');
@@ -182,9 +203,13 @@ export default function KonjunktsioonidTable({
     }
 
     fetchConjunctions();
+  }, 350);
 
-    return () => controller.abort();
-  }, [startYear, endYear, displayTimezone]);
+  return () => {
+    clearTimeout(timeout);
+    controller.abort();
+  };
+}, [startYear, endYear, displayTimezone]);
 
   // aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
   function shiftYears(delta) {
@@ -199,15 +224,32 @@ export default function KonjunktsioonidTable({
 
   // algusaasta muutmise käitleja koos clamp() kontrolliga
   function handleStartYearChange(e) {
-    const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
-    setStartYear(nextStart);
-  }
+  const nextStart = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
 
-  // lõppaasta muutmise käitleja koos clamp() kontrolliga
-  function handleEndYearChange(e) {
-    const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
-    setEndYear(nextEnd);
+  setStartYear(nextStart);
+
+  if (endYear - nextStart > MAX_YEAR_RANGE) {
+    setEndYear(nextStart + MAX_YEAR_RANGE);
   }
+}
+
+function handleEndYearChange(e) {
+  const nextEnd = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
+
+  setEndYear(nextEnd);
+
+  if (nextEnd - startYear > MAX_YEAR_RANGE) {
+    setStartYear(nextEnd - MAX_YEAR_RANGE);
+  }
+}
 
   const tableRows = records.map((item, index) =>
     normalizeConjunctionRecord(item, index, displayTimezone)
@@ -245,7 +287,7 @@ export default function KonjunktsioonidTable({
             className="eas-konjunktsioonid__input"
             value={startYear}
             min={MIN_YEAR}
-            max={endYear}
+            max={MAX_YEAR}
             step="1"
             aria-label="Algusaasta"
             onChange={handleStartYearChange}
@@ -257,7 +299,7 @@ export default function KonjunktsioonidTable({
             type="number"
             className="eas-konjunktsioonid__input"
             value={endYear}
-            min={startYear}
+            min={MIN_YEAR}
             max={MAX_YEAR}
             step="1"
             aria-label="Lõppaasta"

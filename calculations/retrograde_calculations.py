@@ -52,7 +52,7 @@ KERNEL_FILES = [
     "eclip_date.tf",
 ]
 
-MIN_YEAR = 1900
+MIN_YEAR = 1800
 MAX_YEAR = 2199
 
 # Sampling interval: 12 hours
