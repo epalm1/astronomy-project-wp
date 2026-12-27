@@ -17,33 +17,41 @@
     color: inherit;
   }
 
-  &__controls {
+  &__header {
     width: 100%;
+    min-width: 0;
+    background-color: var(--bgcolor) !important;
+    border-radius: 20px 20px 0 0;
+  }
+
+  &__controls {
     display: flex;
     align-items: stretch;
-    flex-wrap: wrap;
   }
 
   &__btn {
     background-color: var(--bgcolor) !important;
+    color: var(--textcolor) !important;
     border: none !important;
-    border-radius: 0px !important;
-    padding: 10px;
-    font-size: medium;
+    font-size: large !important;
     font-weight: bold;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 0 !important;
+    width: clamp(22px, 5vw, 40px) !important;
 
     &:first-child {
       flex-grow: 1;
       border-top-left-radius: 20px !important;
     }
 
-    &:last-child {
-      flex-grow: 1;
-      border-top-right-radius: 20px !important;
+    &--today {
+      grid-area: today;
+      font-size: clamp(11px, 1.9vw, 14px) !important;
+      font-weight: 600;
     }
 
     &:hover {
@@ -59,7 +67,7 @@
   &__dates,
   &__settings,
   &__tz {
-    padding: 10px;
+    padding-top: 10px;
     text-align: center;
     background-color: var(--bgcolor);
     display: flex;
@@ -70,6 +78,20 @@
     flex-wrap: wrap;
   }
 
+  &__tz {
+    border-top-right-radius: 20px;
+    flex: 0 0 auto;
+    min-width: fit-content;
+    padding-right: 10px;
+    font-size: clamp(14px, 2.5vw, 18px) !important;
+  }
+
+  &__dates {
+    flex: 1 1 auto; 
+    min-width: 0;
+
+  }
+
   &__label {
     font-size: smaller;
     font-weight: normal;
@@ -77,8 +99,8 @@
 
   &__input,
   &__select {
-    background-color: transparent;
-    border: none;
+    background-color: transparent !important;
+    border: none !important;
     vertical-align: baseline;
     font-size: medium;
     font-weight: bold;
@@ -101,8 +123,7 @@
   }
 
   &__select {
-    width: 100px;
-    max-width: 100%;
+    width: auto;
   }
 
   &__table-wrap {
@@ -171,11 +192,6 @@
     &__settings,
     &__dates {
       align-items: stretch;
-    }
-
-    &__dates,
-    &__settings {
-      width: 100%;
     }
 
     &__input,

@@ -406,6 +406,7 @@ const handleEndDateChange = (event) => {
     <div className="eas-risesetmeridian">
 
       {/* Juhtribad */}
+      <div className="eas-risesetmeridian__header">
       <div className="eas-risesetmeridian__controls">
 
         <button
@@ -466,7 +467,7 @@ const handleEndDateChange = (event) => {
 
         <button
           type="button"
-          className="eas-risesetmeridian__btn"
+          className="eas-risesetmeridian__btn eas-risesetmeridian__btn--today"
           title="Tänane päev"
           aria-label="Tänane päev"
           onClick={() => {
@@ -556,6 +557,7 @@ const handleEndDateChange = (event) => {
           </select>
         </label>
 
+      </div>
       </div>
 
 
