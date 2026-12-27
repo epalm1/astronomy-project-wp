@@ -4,6 +4,7 @@ import { useState, useEffect } from '@wordpress/element';
 // LISATUD: aastate piirangud, et sisestatud väärtused püsiksid mõistlikus vahemikus
 const MIN_YEAR = 1800;
 const MAX_YEAR = 2200;
+const MAX_YEAR_RANGE = 5;
 
 // LISATUD: retrograadis esinevad planeedid (võti = kanooniline nimi, silt = eestikeelne nimi)
 const PLANET_OPTIONS = [
@@ -200,8 +201,8 @@ function normalizeRetrogradeRecord(item, index, timezone) {
 
 // MUUDETUD: nimetasime komponendi ümber RetrograadidTable-iks ja lisasime vaikimisi prop-id
 export default function RetrograadidTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
   initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {
@@ -291,17 +292,35 @@ export default function RetrograadidTable({
     setEndYear((prev) => prev + safeDelta);
   }
 
-  // LISATUD: algusaasta muutmise käitleja koos clamp() kontrolliga
   function handleStartYearChange(e) {
-    const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
-    setStartYear(nextStart);
-  }
+  const nextStart = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
 
-  // LISATUD: lõppaasta muutmise käitleja koos clamp() kontrolliga
-  function handleEndYearChange(e) {
-    const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
-    setEndYear(nextEnd);
+  setStartYear(nextStart);
+
+  // Keep the selected range within 5 years.
+  if (endYear - nextStart > MAX_YEAR_RANGE) {
+    setEndYear(nextStart + MAX_YEAR_RANGE);
   }
+}
+
+function handleEndYearChange(e) {
+  const nextEnd = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
+
+  setEndYear(nextEnd);
+
+  // Keep the selected range within 5 years.
+  if (nextEnd - startYear > MAX_YEAR_RANGE) {
+    setStartYear(nextEnd - MAX_YEAR_RANGE);
+  }
+}
 
   // LISATUD: ühe planeedi sisse-/väljalülitamine
   function handleTogglePlanet(planetKey) {
