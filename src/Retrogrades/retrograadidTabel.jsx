@@ -229,14 +229,16 @@ export default function RetrograadidTable({
       ? 'UTC'
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  useEffect(() => {
-    const controller = new AbortController();
+  
+useEffect(() => {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(async () => {
 
     async function fetchRetrogrades() {
       setLoading(true);
       setError('');
 
-      // MUUDETUD: päringu parameetrid snake_case kujule (start_year, end_year, timezone)
       const params = new URLSearchParams({
         start_year: String(startYear),
         end_year: String(endYear),
@@ -244,7 +246,6 @@ export default function RetrograadidTable({
       });
 
       try {
-        // MUUDETUD: parandasime vana vale '/api/quadratures' teekonna WordPressi REST API endpointiks '/wp-json/eas/v1/retrogrades'
         const response = await fetch(
           `/wp-json/eas/v1/retrogrades?${params.toString()}`,
           {
@@ -252,18 +253,48 @@ export default function RetrograadidTable({
           }
         );
 
+        if (response.status === 503) {
+          await new Promise(resolve => setTimeout(resolve, 3000));
+
+          if (controller.signal.aborted) return;
+
+          const retryResponse = await fetch(
+            `/wp-json/eas/v1/retrogrades?${params.toString()}`,
+            {
+              signal: controller.signal,
+            }
+          );
+
+          if (!retryResponse.ok) {
+            throw new Error(
+              `API päring ebaõnnestus (${retryResponse.status})`
+            );
+          }
+
+          const data = await retryResponse.json();
+
+          if (!Array.isArray(data)) {
+            throw new Error('Ootamatu API vastus.');
+          }
+
+          setRecords(data);
+          return;
+        }
+
         if (!response.ok) {
-          throw new Error(`API päring ebaõnnestus (${response.status})`);
+          throw new Error(
+            `API päring ebaõnnestus (${response.status})`
+          );
         }
 
         const data = await response.json();
 
-        // LISATUD: kontroll, et vastus oleks massiiv
         if (!Array.isArray(data)) {
           throw new Error('Ootamatu API vastus.');
         }
 
         setRecords(data);
+
       } catch (err) {
         if (err.name !== 'AbortError') {
           setError(err.message || 'Andmete laadimine ebaõnnestus.');
@@ -278,8 +309,15 @@ export default function RetrograadidTable({
 
     fetchRetrogrades();
 
-    return () => controller.abort();
-  }, [startYear, endYear, displayTimezone]);
+  }, 350);
+
+  return () => {
+    clearTimeout(timeout);
+    controller.abort();
+  };
+
+}, [startYear, endYear, displayTimezone]);
+
 
   // MUUDETUD: aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
   function shiftYears(delta) {
