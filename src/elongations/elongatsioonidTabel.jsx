@@ -1,10 +1,9 @@
 import { useState, useEffect } from '@wordpress/element';
 
-// LISATUD: aastate piirangud, et sisestatud aastad püsiksid mõistlikus vahemikus
 const MIN_YEAR = 1800;
-const MAX_YEAR = 2200;
+const MAX_YEAR = 2199;
+const MAX_YEAR_RANGE = 15;
 
-// LISATUD: elongatsioonides esinevad siseplaneedid (võti = kanooniline nimi, silt = eestikeelne nimi)
 const PLANET_OPTIONS = [
   { key: 'Mercury', label: 'Merkuur' },
   { key: 'Venus', label: 'Veenus' },
@@ -22,7 +21,6 @@ const ESTONIAN_TO_KEY = {
   veenus: 'Venus',
 };
 
-// LISATUD: abifunktsioon aastaarvu hoidmiseks vahemikus [min, max]
 function clamp(value, min, max) {
   const num = Number(value);
 
@@ -34,9 +32,7 @@ function clamp(value, min, max) {
 }
 
 function normalizePlanetKey(rawPlanet) {
-  if (!rawPlanet) {
-    return '';
-  }
+  if (!rawPlanet) return '';
 
   const trimmed = String(rawPlanet).trim();
   const lower = trimmed.toLowerCase();
@@ -52,28 +48,22 @@ function normalizePlanetKey(rawPlanet) {
   return matchedOption ? matchedOption.key : trimmed;
 }
 
-// Format a UTC timestamp into the selected timezone (nagu apsiididTabel.jsx-is).
 function formatEventTime(utcTime, timezone) {
   if (!utcTime) {
-    return {
-      date: '-',
-      time: '',
-    };
+    return { date: '-', time: '' };
   }
 
-  // LISATUD: tagab, et ajatempel ilma 'Z' või '+' tähiseta tõlgendatakse UTC-na
   const normalizedUtc =
-    typeof utcTime === 'string' && !utcTime.endsWith('Z') && !utcTime.includes('+')
+    typeof utcTime === 'string' &&
+    !utcTime.endsWith('Z') &&
+    !/[+-]\d{2}:\d{2}$/.test(utcTime)
       ? `${utcTime}Z`
       : utcTime;
 
   const date = new Date(normalizedUtc);
 
   if (Number.isNaN(date.getTime())) {
-    return {
-      date: '-',
-      time: '',
-    };
+    return { date: '-', time: '' };
   }
 
   const dateFormatter = new Intl.DateTimeFormat('et-EE', {
@@ -96,7 +86,6 @@ function formatEventTime(utcTime, timezone) {
   };
 }
 
-// LISATUD: vormindab elongatsiooni nurga (nt "18,5" või säilitab teksti, kui on juba vormindatud)
 function formatElongationValue(rawValue) {
   if (rawValue === null || rawValue === undefined || rawValue === '') {
     return '-';
@@ -104,14 +93,14 @@ function formatElongationValue(rawValue) {
 
   const str = String(rawValue).trim();
   const num = Number(str.replace(',', '.'));
+
   if (!Number.isNaN(num)) {
-    return `${String(num).replace('.', ',')}`;
+    return String(num).replace('.', ',');
   }
 
   return str;
 }
 
-// LISATUD: normaliseerib elongatsioonide kirjed, et andmebaasi tiimikaaslasel oleks lihtne oma välju külge haakida
 function normalizeElongationRecord(item, index, timezone) {
   const originalPlanet =
     item.body_name ||
@@ -149,29 +138,35 @@ function normalizeElongationRecord(item, index, timezone) {
   };
 }
 
-// MUUDETUD: komponent nimetatud ElongatsioonidTable-iks ja vaikimisi vahemik seatud 2020–2026
 export default function ElongatsioonidTable({
-  initialStartYear = 2020,
-  initialEndYear = 2026,
+  initialStartYear = new Date().getFullYear(),
+  initialEndYear = new Date().getFullYear() + 5,
   initialTz = 'loc',
   initialSelectedPlanets = PLANET_OPTIONS.map((p) => p.key),
 }) {
-  const safeInitialStart = clamp(initialStartYear, MIN_YEAR, MAX_YEAR);
+  const safeInitialStart = clamp(
+    initialStartYear,
+    MIN_YEAR,
+    MAX_YEAR
+  );
+
+  const safeInitialEnd = clamp(
+    initialEndYear,
+    safeInitialStart,
+    Math.min(MAX_YEAR, safeInitialStart + MAX_YEAR_RANGE - 1)
+  );
 
   const [startYear, setStartYear] = useState(safeInitialStart);
-  const [endYear, setEndYear] = useState(
-    clamp(initialEndYear, safeInitialStart, MAX_YEAR)
-  );
+  const [endYear, setEndYear] = useState(safeInitialEnd);
   const [tz, setTz] = useState(initialTz);
-
-  // LISATUD: kasutaja valitud planeetide nimekiri (vaikimisi kõik elongatsioonide planeedid)
-  const [selectedPlanets, setSelectedPlanets] = useState(initialSelectedPlanets);
+  const [selectedPlanets, setSelectedPlanets] = useState(
+    initialSelectedPlanets
+  );
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Use the browser's timezone when Local is selected.
   const displayTimezone =
     tz === 'utc'
       ? 'UTC'
@@ -180,55 +175,83 @@ export default function ElongatsioonidTable({
   useEffect(() => {
     const controller = new AbortController();
 
-    async function fetchElongations() {
-      setLoading(true);
-      setError('');
+    const timeout = setTimeout(async () => {
+      async function fetchElongations() {
+        setLoading(true);
+        setError('');
 
-      const params = new URLSearchParams({
-        start_year: String(startYear),
-        end_year: String(endYear),
-        timezone: displayTimezone,
-      });
+        const params = new URLSearchParams({
+          start_year: String(startYear),
+          end_year: String(endYear),
+          timezone: displayTimezone,
+        });
 
-      try {
-        // MUUDETUD: REST API endpoint elongatsioonide jaoks
-        const response = await fetch(
-          `/wp-json/eas/v1/elongations?${params.toString()}`,
-          {
-            signal: controller.signal,
+        try {
+          const response = await fetch(
+            `/wp-json/eas/v1/elongations?${params.toString()}`,
+            { signal: controller.signal }
+          );
+
+          if (response.status === 503) {
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+
+            if (controller.signal.aborted) return;
+
+            const retryResponse = await fetch(
+              `/wp-json/eas/v1/elongations?${params.toString()}`,
+              { signal: controller.signal }
+            );
+
+            if (!retryResponse.ok) {
+              throw new Error(
+                `API päring ebaõnnestus (${retryResponse.status})`
+              );
+            }
+
+            const data = await retryResponse.json();
+
+            if (!Array.isArray(data)) {
+              throw new Error('Ootamatu API vastus.');
+            }
+
+            setRecords(data);
+            return;
           }
-        );
 
-        if (!response.ok) {
-          throw new Error(`API päring ebaõnnestus (${response.status})`);
-        }
+          if (!response.ok) {
+            throw new Error(
+              `API päring ebaõnnestus (${response.status})`
+            );
+          }
 
-        const data = await response.json();
+          const data = await response.json();
 
-        // LISATUD: kontroll, et vastus oleks massiiv
-        if (!Array.isArray(data)) {
-          throw new Error('Ootamatu API vastus.');
-        }
+          if (!Array.isArray(data)) {
+            throw new Error('Ootamatu API vastus.');
+          }
 
-        setRecords(data);
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          setError(err.message || 'Andmete laadimine ebaõnnestus.');
-          setRecords([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
+          setRecords(data);
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            setError(err.message || 'Andmete laadimine ebaõnnestus.');
+            setRecords([]);
+          }
+        } finally {
+          if (!controller.signal.aborted) {
+            setLoading(false);
+          }
         }
       }
-    }
 
-    fetchElongations();
+      fetchElongations();
+    }, 350);
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [startYear, endYear, displayTimezone]);
 
-  // MUUDETUD: aastate nihutamisele lisatud MIN_YEAR ja MAX_YEAR piirid
   function shiftYears(delta) {
     const safeDelta =
       delta > 0
@@ -239,28 +262,46 @@ export default function ElongatsioonidTable({
     setEndYear((prev) => prev + safeDelta);
   }
 
-  // LISATUD: algusaasta muutmise käitleja koos clamp() kontrolliga
   function handleStartYearChange(e) {
-    const nextStart = clamp(e.target.value, MIN_YEAR, endYear);
+    const nextStart = clamp(
+      e.target.value,
+      MIN_YEAR,
+      endYear
+    );
+
     setStartYear(nextStart);
   }
 
-  // LISATUD: lõppaasta muutmise käitleja koos clamp() kontrolliga
-  function handleEndYearChange(e) {
-    const nextEnd = clamp(e.target.value, startYear, MAX_YEAR);
-    setEndYear(nextEnd);
-  }
+  function handleStartYearChange(e) {
+  const nextStart = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
 
-  // LISATUD: ühe planeedi sisse-/väljalülitamine
-  function handleTogglePlanet(planetKey) {
-    setSelectedPlanets((prev) =>
-      prev.includes(planetKey)
-        ? prev.filter((item) => item !== planetKey)
-        : [...prev, planetKey]
-    );
-  }
+  setStartYear(nextStart);
 
-  // LISATUD: kõik planeedid / valik tühjaks
+  // If the range exceeds 15 years, move the end year too.
+  if (endYear - nextStart > MAX_YEAR_RANGE) {
+    setEndYear(nextStart + MAX_YEAR_RANGE);
+  }
+}
+
+function handleEndYearChange(e) {
+  const nextEnd = clamp(
+    e.target.value,
+    MIN_YEAR,
+    MAX_YEAR
+  );
+
+  setEndYear(nextEnd);
+
+  // If the range exceeds 15 years, move the start year too.
+  if (nextEnd - startYear > MAX_YEAR_RANGE) {
+    setStartYear(nextEnd - MAX_YEAR_RANGE);
+  }
+}
+
   function handleSelectAllPlanets() {
     setSelectedPlanets(PLANET_OPTIONS.map((p) => p.key));
   }
@@ -273,7 +314,6 @@ export default function ElongatsioonidTable({
     normalizeElongationRecord(item, index, displayTimezone)
   );
 
-  // MUUDETUD: filtreerime read valitud planeetide järgi
   const tableRows = normalizedRows.filter((row) =>
     selectedPlanets.includes(row.planetKey)
   );
@@ -281,7 +321,6 @@ export default function ElongatsioonidTable({
   const hasAnyPlanetSelected = selectedPlanets.length > 0;
 
   return (
-    // MUUDETUD: ühtlustatud CSS klassinimed (.eas-elongatsioonid)
     <div className="eas-elongatsioonid">
       <div className="eas-elongatsioonid__controls">
         <button
@@ -304,48 +343,54 @@ export default function ElongatsioonidTable({
           &lsaquo;
         </button>
 
-      <div className="eas-elongatsioonid__center">
-        <div className="eas-elongatsioonid__years">
-          <span className="eas-elongatsioonid__label">Aastad:</span>
+        <div className="eas-elongatsioonid__center">
+          <div className="eas-elongatsioonid__years">
+            <span className="eas-elongatsioonid__label">
+              Aastad:
+            </span>
 
-          <input
-            type="number"
-            className="eas-elongatsioonid__input"
-            value={startYear}
-            min={MIN_YEAR}
-            max={endYear}
-            step="1"
-            aria-label="Algusaasta"
-            onChange={handleStartYearChange}
-          />
+            <input
+              type="number"
+              className="eas-elongatsioonid__input"
+              value={startYear}
+              min={MIN_YEAR}
+              max={MAX_YEAR}
+              step="1"
+              aria-label="Algusaasta"
+              onChange={handleStartYearChange}
+            />
 
-          <span className="eas-elongatsioonid__dash">&ndash;</span>
+            <span className="eas-elongatsioonid__dash">
+              &ndash;
+            </span>
 
-          <input
-            type="number"
-            className="eas-elongatsioonid__input"
-            value={endYear}
-            min={startYear}
-            max={MAX_YEAR}
-            step="1"
-            aria-label="Lõppaasta"
-            onChange={handleEndYearChange}
-          />
+            <input
+              type="number"
+              className="eas-elongatsioonid__input"
+              value={endYear}
+              min={MIN_YEAR}
+              max={MAX_YEAR}
+              step="1"
+              aria-label="Lõppaasta"
+              onChange={handleEndYearChange}
+            />
+          </div>
+
+          <label className="eas-elongatsioonid__tz">
+            <span className="eas-elongatsioonid__label">
+              Kellaaeg:
+            </span>
+
+            <select
+              className="eas-elongatsioonid__select"
+              value={tz}
+              onChange={(e) => setTz(e.target.value)}
+            >
+              <option value="loc">kohalik</option>
+              <option value="utc">UTC</option>
+            </select>
+          </label>
         </div>
-
-        <label className="eas-elongatsioonid__tz">
-          <span className="eas-elongatsioonid__label">Kellaaeg:</span>
-
-          <select
-            className="eas-elongatsioonid__select"
-            value={tz}
-            onChange={(e) => setTz(e.target.value)}
-          >
-            <option value="loc">kohalik</option>
-            <option value="utc">UTC</option>
-          </select>
-        </label>
-      </div>
 
         <button
           type="button"
@@ -368,14 +413,15 @@ export default function ElongatsioonidTable({
         </button>
       </div>
 
-      {/* LISATUD: planeetide filtri riba */}
       <div
         className="eas-elongatsioonid__filters"
         role="group"
         aria-label="Planeetide filter"
       >
         <div className="eas-elongatsioonid__filters-items">
-          <span className="eas-elongatsioonid__label">Planeetide filter:</span>
+          <span className="eas-elongatsioonid__label">
+            Planeetide filter:
+          </span>
 
           {PLANET_OPTIONS.map((planet) => {
             const checked = selectedPlanets.includes(planet.key);
@@ -431,13 +477,16 @@ export default function ElongatsioonidTable({
       <div className="eas-elongatsioonid__table-wrap">
         <table className="eas-elongatsioonid__table">
           <thead>
-            {/* MUUDETUD: veerud Planeet, Kuupäev ja Elongatsioon */}
             <tr>
               <th className="eas-elongatsioonid__th eas-elongatsioonid__th--planet">
                 Planeet
               </th>
-              <th className="eas-elongatsioonid__th">Kuupäev</th>
-              <th className="eas-elongatsioonid__th">Elongatsioon (kraadid)</th>
+              <th className="eas-elongatsioonid__th">
+                Kuupäev
+              </th>
+              <th className="eas-elongatsioonid__th">
+                Elongatsioon (kraadid)
+              </th>
             </tr>
           </thead>
 
@@ -445,20 +494,29 @@ export default function ElongatsioonidTable({
             {tableRows.length > 0 ? (
               tableRows.map((row) => (
                 <tr key={row.id} className="eas-elongatsioonid__row">
-                  <th className="eas-elongatsioonid__planet">{row.planet}</th>
+                  <th className="eas-elongatsioonid__planet">
+                    {row.planet}
+                  </th>
+
                   <td className="eas-elongatsioonid__cell">
-                    <span className="datefield_normal">{row.date}</span>{' '}
+                    <span className="datefield_normal">
+                      {row.date}
+                    </span>{' '}
                     {row.time && (
-                      <span className="timefield_normal">{row.time}</span>
+                      <span className="timefield_normal">
+                        {row.time}
+                      </span>
                     )}
                   </td>
+
                   <td className="eas-elongatsioonid__cell">
-                    <span className="datefield_normal">{row.elongation}</span>
+                    <span className="datefield_normal">
+                      {row.elongation}
+                    </span>
                   </td>
                 </tr>
               ))
             ) : (
-              // LISATUD: teade juhuks, kui valitud vahemikus või filtris andmeid pole
               !loading && (
                 <tr className="eas-elongatsioonid__row">
                   <td colSpan="3" className="eas-elongatsioonid__cell">
