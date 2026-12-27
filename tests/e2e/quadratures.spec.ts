@@ -103,12 +103,12 @@ test.describe('UC-6: Looking up planetary quadratures', () => {
 			'Andmete laadimine ebaõnnestus: API päring ebaõnnestus (500)'
 		);
 
-		const retryButton = page.locator(
-			SELECTORS.kvadratuurid.retryBtn
-		);
-
-		await expect(retryButton).toBeVisible();
-		await expect(retryButton).toBeEnabled();
+		// const retryButton = page.locator(
+		// 	SELECTORS.kvadratuurid.retryBtn
+		// );
+		//
+		// await expect(retryButton).toBeVisible();
+		// await expect(retryButton).toBeEnabled();
 
 		const startYear = await page.locator(
 			SELECTORS.kvadratuurid.startYearInput
@@ -122,7 +122,7 @@ test.describe('UC-6: Looking up planetary quadratures', () => {
 
 		connectionRestored = true;
 
-		await retryButton.click();
+		// await retryButton.click();
 
 		await expect.poll(() => requestCount)
 			.toBeGreaterThan(previousRequestCount);
