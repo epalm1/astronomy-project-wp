@@ -93,7 +93,7 @@ test.describe('UC-3: Looking up solar and lunar eclipses (VarjutusedTable, 1800-
 			.toContain('start_year=2011&end_year=2021&timezone=UTC');
 	});
 
-	test('clamps out-of-range years to 1800-2199', async ({ page }) => {
+	test('clamps out-of-range years to 1800-2200', async ({ page }) => {
 		const requestedUrls: string[] = [];
 
 		await page.route('**/wp-json/eas/v1/eclipses**', async (route) => {
