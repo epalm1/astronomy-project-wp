@@ -192,7 +192,7 @@ function eas_get_ephemeris(WP_REST_Request $request) {
      * Python executable.
      * Seadista PYTHON_EXECUTABLE veebiserveri keskkonnas.
      */
-     $python = 'C:\Users\helenaangela\AppData\Local\Programs\Python\Python314\python.exe';
+     $python = EAS_PYTHON_EXECUTABLE;
 
     $script = plugin_dir_path(__FILE__) .
         'calculations/ephemeris_calculations.py';

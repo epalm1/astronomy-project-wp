@@ -31,7 +31,7 @@ const SAMPLE_APSIDES = [
 	},
 ];
 
-test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
+test.describe('UC-4: Looking up planetary apsides (1800-2200)', () => {
 	test('UC-4-A: renders all 8 planets, sorts maxima/minima chronologically, and shows "-" for empty cells', async ({
 																														  page,
 																													  }) => {
@@ -59,7 +59,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 		await expect(venusRow.locator(SELECTORS.apsiidid.dateFields)).toHaveText(['-', '-']);
 	});
 
-	test('UC-4-B: updates query parameters for years, step buttons, and timezone within 1800-2199', async ({
+	test('UC-4-B: updates query parameters for years, step buttons, and timezone within 1800-2200', async ({
 																												page,
 																											}) => {
 		const requestedUrls: string[] = [];
@@ -143,7 +143,7 @@ test.describe('UC-4: Looking up planetary apsides (1800-2199)', () => {
 		await expect(page.locator(SELECTORS.apsiidid.dateFields)).toHaveCount(32);
 	});
 
-	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1800-2199 window', async ({
+	test('UC-4-DB: fetches real apsides data from LocalWP database across a 1800-2200 window', async ({
 																										   page,
 																									   }) => {
 		await page.goto(ROUTES.ephemerisPage);
