@@ -1,13 +1,12 @@
 name: Plugin pipeline
 
 on:
-  pull_request:
   push:
     branches:
       - main
-      - pipeline
 
-
+permissions:
+  contents: write
 
 jobs:
   pipeline:
@@ -36,3 +35,13 @@ jobs:
         with:
           name: wordpress-plugin
           path: "*.zip"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" \
+            ./*.zip \
+            --title "v1.0.${{ github.run_number }}" \
+            --generate-notes \
+            --target "${{ github.sha }}"
