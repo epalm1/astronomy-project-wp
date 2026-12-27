@@ -156,6 +156,22 @@ export default function VastasseisudTable({
 
   // Fetch oppositions whenever years or timezone change.
   useEffect(() => {
+    const normalizedStart = Number(startYear);
+    const normalizedEnd = Number(endYear);
+
+    if (
+      Number.isNaN(normalizedStart) ||
+      Number.isNaN(normalizedEnd) ||
+      normalizedStart < MIN_YEAR ||
+      normalizedEnd > MAX_YEAR ||
+      normalizedStart > normalizedEnd
+    ) {
+      setRecords([]);
+      setLoading(false);
+      setError('');
+      return;
+    }
+
     const controller = new AbortController();
 
     async function fetchOppositions() {
@@ -163,8 +179,8 @@ export default function VastasseisudTable({
       setError('');
 
       const params = new URLSearchParams({
-        start_year: String(startYear),
-        end_year: String(endYear),
+        start_year: String(normalizedStart),
+        end_year: String(normalizedEnd),
         timezone: displayTimezone,
       });
 
