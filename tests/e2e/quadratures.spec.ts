@@ -79,7 +79,7 @@ test.describe('UC-6: Looking up planetary quadratures', () => {
 		await expect(error).toBeVisible();
 
 		await expect(error).toContainText(
-			'Failed to load quadrature data. Please check your connection and try again.'
+			'Andmete laadimine ebaõnnestus: API päring ebaõnnestus (500)'
 		);
 
 		const retryButton = page.locator(
