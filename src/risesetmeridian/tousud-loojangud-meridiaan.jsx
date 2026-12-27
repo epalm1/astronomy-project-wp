@@ -356,6 +356,7 @@ export default function TousudLoojangudMeridiaan({
     <div className="eas-risesetmeridian">
 
       {/* Juhtribad */}
+      <div className="eas-risesetmeridian__header">
       <div className="eas-risesetmeridian__controls">
 
         <button
@@ -412,7 +413,7 @@ export default function TousudLoojangudMeridiaan({
 
         <button
           type="button"
-          className="eas-risesetmeridian__btn"
+          className="eas-risesetmeridian__btn eas-risesetmeridian__btn--today"
           title="Tänane päev"
           aria-label="Tänane päev"
           onClick={() => {
@@ -502,6 +503,7 @@ export default function TousudLoojangudMeridiaan({
           </select>
         </label>
 
+      </div>
       </div>
 
 
